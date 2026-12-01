@@ -1,0 +1,11 @@
+{
+  "name": "Mahigo Glory Studio",
+  "description": "Scratch SB3 & .glory kids game engine by Mahigo Gamulars featuring Blockly Scratch blocks, KudWasm WebAssembly debugger, and modular extensions.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

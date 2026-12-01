@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Mahigo Dynamic Theme Tokens (Azure Default) */
+    --m-bg: #F4F8FF;
+    --m-surface: #FFFFFF;
+    --m-soft: #F8FBFF;
+    --m-tint: #EFF6FF;
+    --m-tint-strong: #DBEAFE;
+    --m-hero-bg: #DCEEFF;
+    --m-border: #D6E4FF;
+    --m-border-strong: #BFDBFE;
+    --m-primary: #2563EB;
+    --m-primary-hover: #1D4ED8;
+    --m-header: #1D4ED8;
+    --m-header-deep: #1E40AF;
+    --m-ink: #0F294D;
+    --m-muted: #47648E;
+    --m-scroll: #93C5FD;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--m-bg);
+    color: var(--m-ink);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Blockly Zelos Studio Theme Polish */
+.blocklyToolboxDiv {
+  display: none !important;
+}
+
+.blocklySvg {
+  touch-action: none;
+  user-select: none;
+  background-color: var(--m-soft) !important;
+}
+
+.blocklyDraggable {
+  cursor: grab;
+}
+
+.blocklyDraggable:active {
+  cursor: grabbing;
+}
+
+.blocklyFlyoutBackground {
+  fill: var(--m-soft) !important;
+  fill-opacity: 0.98 !important;
+  stroke: var(--m-border) !important;
+}
+
+.blocklyMainBackground {
+  fill: var(--m-soft) !important;
+  stroke: var(--m-border) !important;
+}
+
+.blocklyScrollbarHandle {
+  fill: var(--m-scroll) !important;
+  fill-opacity: 0.75 !important;
+}
+
+.blocklyScrollbarHandle:hover {
+  fill: var(--m-primary) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

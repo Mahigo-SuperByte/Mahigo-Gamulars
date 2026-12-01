@@ -1,0 +1,497 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {KudWasmEngine} from './kudwasm';
+import {exportGloryBlob, exportSb3Blob, importArchiveBuffer} from './sb3-archive';
+import {
+  createKudWasmPhysicsProject,
+  createOceanDasherProject,
+  createPenSpiralProject,
+} from './starter-projects';
+import {MahigoScratchVm} from './sb3-vm';
+import {generateCustomWavBytes} from './sprite-assets';
+import {
+  computeScratchToClipCoords,
+  computeSpriteModelTransform,
+  hitTestStageSprites,
+  parseHexColorRgba,
+} from './gamulory-webgl';
+import {projectSimple3DScene} from './simple-3d';
+import {
+  getThemeAdjustedSynth,
+  recolorProjectForTheme,
+  recolorSvgAcrossThemes,
+} from './themes';
+import {DEFAULT_SCRATCH_ADDONS, RuntimeSprite} from './types';
+
+function makeTestSprite(overrides: Partial<RuntimeSprite> = {}): RuntimeSprite {
+  return {
+    id: 'sp1',
+    templateId: 'sp1',
+    name: 'Tester',
+    isStage: false,
+    isClone: false,
+    x: 100,
+    y: 40,
+    prevX: 0,
+    prevY: 0,
+    direction: 90,
+    prevDirection: 90,
+    size: 150,
+    prevSize: 100,
+    visible: true,
+    draggable: false,
+    rotationStyle: 'all around',
+    currentCostume: 0,
+    costumes: [],
+    sounds: [],
+    volume: 100,
+    pitchEffect: 0,
+    panEffect: 0,
+    layerOrder: 1,
+    effects: {color: 25, brightness: 10, ghost: 20, pixelate: 5, mosaic: 10},
+    sayText: '',
+    sayMode: null,
+    penDown: false,
+    penColor: '#2563EB',
+    penSize: 2,
+    vx: 0,
+    vy: 0,
+    gravity: 0,
+    onFloor: true,
+    ...overrides,
+  };
+}
+
+test('KudWasm compiles real WebAssembly binary and executes math & linear memory ops', async () => {
+  const kw = new KudWasmEngine();
+  const ok = await kw.init();
+  assert.equal(ok, true);
+  assert.equal(kw.call('add', 17, 25), 42);
+  assert.equal(kw.call('sub', 50, 18), 32);
+  assert.equal(kw.call('mul', 6, 7), 42);
+  assert.equal(kw.call('distSq', 3, 4), 25);
+  assert.equal(kw.call('fib', 10), 55);
+  assert.equal(kw.call('clamp', 150, 0, 100), 100);
+
+  kw.writeI32(16, 123456);
+  assert.equal(kw.readI32(16), 123456);
+  assert.equal(kw.memorySizeBytes(), 65536);
+
+  const hexRows = kw.inspectMemoryHex(0, 32);
+  assert.equal(hexRows.length, 4);
+  assert.equal(hexRows[0].offset, '0x0000');
+});
+
+test('SB3 export and import roundtrip preserves sprites, variables, and blocks', async () => {
+  const project = createOceanDasherProject();
+  const blob = await exportSb3Blob(project);
+  const buffer = await blob.arrayBuffer();
+  const imported = await importArchiveBuffer(buffer, 'OceanDasher.sb3');
+
+  assert.equal(imported.format, 'sb3');
+  assert.equal(imported.project.title, 'OceanDasher');
+  assert.equal(imported.project.targets.length, project.targets.length);
+  assert.ok(imported.project.variables.some((v) => v.name === 'score'));
+  const sub = imported.project.targets.find((t) => t.name === 'Mahigo Sub');
+  assert.ok(sub);
+  const blocks = (sub.workspaceJson['blocks'] as {blocks: unknown[]}).blocks;
+  assert.ok(blocks.length >= 2);
+});
+
+test('.glory GloryFile archive preserves Mahigo Gamulars manifest, extensions, and custom APIs', async () => {
+  const project = createOceanDasherProject();
+  const blob = await exportGloryBlob(project, ['score', 'pearls']);
+  const buffer = await blob.arrayBuffer();
+  const imported = await importArchiveBuffer(buffer, 'OceanDasher.glory');
+
+  assert.equal(imported.format, 'glory');
+  assert.equal(imported.project.publisher, 'Mahigo Gamulars');
+  assert.deepEqual(imported.project.activeExtensions, project.activeExtensions);
+  assert.equal(imported.project.customApis.length, 1);
+  assert.equal(imported.project.customApis[0].name, 'leaderboard');
+});
+
+test('Scratch VM runs Ocean Dasher, Pen Spiral, and KudWasm Gravity deterministically', () => {
+  const vm = new MahigoScratchVm();
+
+  // 1. Ocean Dasher movement + key input + KudWasm memory write
+  vm.loadProject(createOceanDasherProject());
+  vm.startGreenFlag();
+  const startSnap = vm.getSnapshot();
+  const subStart = startSnap.sprites.find((s) => s.name === 'Mahigo Sub');
+  assert.ok(subStart);
+  const x0 = subStart.x;
+
+  for (let i = 0; i < 10; i++) {
+    vm.stepFrame(33);
+  }
+  const midSnap = vm.getSnapshot();
+  const subMid = midSnap.sprites.find((s) => s.name === 'Mahigo Sub');
+  assert.ok(subMid);
+  assert.ok(subMid.x > x0, `Expected Mahigo Sub x (${subMid.x}) > ${x0}`);
+  assert.ok(midSnap.textStamps.some((t) => t.text === 'OCEAN DASHER'));
+
+  // 2. Pen Spiral draws pen segments
+  vm.loadProject(createPenSpiralProject());
+  vm.startGreenFlag();
+  for (let i = 0; i < 12; i++) {
+    vm.stepFrame(33);
+  }
+  const penStats = vm.getPenDebugStats();
+  assert.ok(penStats.segments > 5, `Expected pen segments > 5, got ${penStats.segments}`);
+
+  // 3. KudWasm Gravity calculates Fibonacci(10) in WebAssembly and bounces on floor
+  vm.loadProject(createKudWasmPhysicsProject());
+  vm.startGreenFlag();
+  for (let i = 0; i < 60; i++) {
+    vm.stepFrame(33);
+  }
+  const physSnap = vm.getSnapshot();
+  assert.equal(physSnap.variables['wasmFib'], 55);
+  assert.ok(Number(physSnap.variables['bounces']) >= 1, 'Expected orb to bounce at least once');
+  assert.ok(vm.kudwasm.readI32(4) >= 1, 'Expected KudWasm memory[4] to record bounces');
+});
+
+test('.glory GloryFile preserves Scratch Addons and supports raw JSON .glory import', async () => {
+  const project = createOceanDasherProject();
+  const customAddons = {
+    ...DEFAULT_SCRATCH_ADDONS,
+    fps60: true,
+    interpolation: true,
+    infiniteClones: true,
+    stageGrid: true,
+    wasdToArrows: true,
+  };
+  const blob = await exportGloryBlob(project, ['score', 'pearls'], customAddons);
+  const imported = await importArchiveBuffer(await blob.arrayBuffer(), 'Boosted.glory');
+
+  assert.equal(imported.format, 'glory');
+  assert.equal(imported.project.addons?.fps60, true);
+  assert.equal(imported.project.addons?.interpolation, true);
+  assert.equal(imported.project.addons?.infiniteClones, true);
+  assert.deepEqual(imported.kudwasmWatchVars, ['score', 'pearls']);
+
+  // Raw JSON .glory import path
+  const rawPayload = new TextEncoder().encode(
+    JSON.stringify({
+      project: {...project, title: 'JsonGloryGame', addons: customAddons},
+      manifest: {
+        publisher: 'Mahigo Gamulars',
+        kudwasmWatchVars: ['pearls'],
+        addons: customAddons,
+      },
+    }),
+  );
+  const jsonImported = await importArchiveBuffer(rawPayload.buffer, 'RawGame.glory');
+  assert.equal(jsonImported.format, 'glory');
+  assert.equal(jsonImported.project.title, 'JsonGloryGame');
+  assert.equal(jsonImported.project.addons?.fps60, true);
+  assert.deepEqual(jsonImported.kudwasmWatchVars, ['pearls']);
+});
+
+test('Custom WAV synthesizer generates valid RIFF/WAVE audio matching duration', () => {
+  const wav = generateCustomWavBytes({
+    waveform: 'square',
+    startFreq: 440,
+    endFreq: 880,
+    durationSec: 0.25,
+    volume: 70,
+    reverse: true,
+  });
+  const header = String.fromCharCode(wav[0], wav[1], wav[2], wav[3]);
+  const waveTag = String.fromCharCode(wav[8], wav[9], wav[10], wav[11]);
+  assert.equal(header, 'RIFF');
+  assert.equal(waveTag, 'WAVE');
+  assert.equal(wav.byteLength, 44 + Math.floor(22050 * 0.25) * 2);
+});
+
+test('Scratch VM honors addons (WASD->Arrows, interpolation prevX/prevY, removeFencing)', () => {
+  const vm = new MahigoScratchVm();
+  const project = createOceanDasherProject();
+  vm.loadProject(project);
+  vm.setAddons({
+    ...DEFAULT_SCRATCH_ADDONS,
+    fps60: true,
+    interpolation: true,
+    removeFencing: true,
+    wasdToArrows: true,
+  });
+
+  vm.setKeyDown('w', true);
+  vm.startGreenFlag();
+  vm.stepFrame(16);
+  const snap = vm.getSnapshot();
+  const sub = snap.sprites.find((s) => s.name === 'Mahigo Sub');
+  assert.ok(sub);
+  assert.notEqual(sub.prevX, undefined);
+  assert.notEqual(sub.prevY, undefined);
+  vm.setKeyDown('w', false);
+});
+
+test('GamuloryWebGL pure helpers compute clip coords, colors, and sprite transforms accurately', () => {
+  assert.deepEqual(computeScratchToClipCoords(0, 0), {cx: 0, cy: 0});
+  assert.deepEqual(computeScratchToClipCoords(240, 180), {cx: 1, cy: 1});
+  assert.deepEqual(computeScratchToClipCoords(-240, -180), {cx: -1, cy: -1});
+
+  const [r, g, b, a] = parseHexColorRgba('#2563EB', 0.5);
+  assert.ok(Math.abs(r - 0x25 / 255) < 1e-4);
+  assert.ok(Math.abs(g - 0x63 / 255) < 1e-4);
+  assert.ok(Math.abs(b - 0xeb / 255) < 1e-4);
+  assert.equal(a, 0.5);
+
+  const short = parseHexColorRgba('#fff', 0.8);
+  assert.deepEqual(short, [1, 1, 1, 0.8]);
+
+  const fallback = parseHexColorRgba('not-a-color', 0.25);
+  assert.equal(fallback[3], 0.25);
+
+  const baseSprite = makeTestSprite();
+
+  // Midpoint interpolation
+  const interp = computeSpriteModelTransform(baseSprite, 0.5, true);
+  assert.equal(interp.x, 50);
+  assert.equal(interp.y, 20);
+  assert.equal(interp.scaleX, 1.25);
+  assert.equal(interp.scaleY, 1.25);
+  assert.equal(interp.rotationRad, 0);
+  assert.ok(Math.abs(interp.opacity - 0.8) < 1e-6);
+
+  // Left-right flipping when direction < 0
+  const flipped = computeSpriteModelTransform({...baseSprite, direction: -90, rotationStyle: 'left-right'}, 1, false);
+  assert.equal(flipped.rotationRad, 0);
+  assert.equal(flipped.scaleX, -1.5);
+  assert.equal(flipped.scaleY, 1.5);
+
+  // Teleport guard (>160px jump skips interpolation)
+  const teleported = computeSpriteModelTransform({...baseSprite, x: 220, prevX: -100}, 0.5, true);
+  assert.equal(teleported.x, 220);
+});
+
+test('SB3 and .glory roundtrip preserve imported PNG bitmap costume and custom audio dataUrl', async () => {
+  const project = createOceanDasherProject();
+  const sprite = project.targets.find((t) => !t.isStage);
+  assert.ok(sprite);
+
+  // Minimal 1x1 PNG base64
+  const pngDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+  sprite.costumes.push({
+    id: 'imported_png_1',
+    name: 'ImportedHero.png',
+    dataFormat: 'png',
+    dataUrl: pngDataUrl,
+    width: 64,
+    height: 64,
+    rotationCenterX: 32,
+    rotationCenterY: 32,
+  });
+
+  const wavBytes = generateCustomWavBytes({
+    waveform: 'triangle',
+    startFreq: 330,
+    endFreq: 660,
+    durationSec: 0.15,
+    volume: 85,
+    reverse: false,
+  });
+  const wavBase64 = Buffer.from(wavBytes).toString('base64');
+  const wavDataUrl = `data:audio/wav;base64,${wavBase64}`;
+
+  sprite.sounds.push({
+    id: 'imported_wav_1',
+    name: 'CustomChime',
+    dataFormat: 'wav',
+    preset: 'custom',
+    dataUrl: wavDataUrl,
+    durationSec: 0.15,
+    waveformPeaks: [0.2, 0.8, 0.5, 0.9],
+    volume: 85,
+  });
+
+  // 1. SB3 roundtrip
+  const sb3Blob = await exportSb3Blob(project);
+  const sb3Imported = await importArchiveBuffer(await sb3Blob.arrayBuffer(), 'MediaTest.sb3');
+  const sb3Sprite = sb3Imported.project.targets.find((t) => t.name === sprite.name);
+  assert.ok(sb3Sprite);
+  const sb3Png = sb3Sprite.costumes.find((c) => c.name === 'ImportedHero.png');
+  assert.ok(sb3Png);
+  assert.equal(sb3Png.dataFormat, 'png');
+  assert.ok(sb3Png.dataUrl.startsWith('data:image/png;base64,'));
+  const sb3Snd = sb3Sprite.sounds.find((s) => s.name === 'CustomChime');
+  assert.ok(sb3Snd);
+  assert.ok(sb3Snd.dataUrl?.startsWith('data:audio/wav;base64,'));
+
+  // 2. GloryFile roundtrip
+  const gloryBlob = await exportGloryBlob(project, ['score'], {
+    ...DEFAULT_SCRATCH_ADDONS,
+    webglRenderer: true,
+  });
+  const gloryImported = await importArchiveBuffer(await gloryBlob.arrayBuffer(), 'MediaTest.glory');
+  assert.equal(gloryImported.project.addons?.webglRenderer, true);
+  const glorySprite = gloryImported.project.targets.find((t) => t.name === sprite.name);
+  assert.ok(glorySprite);
+  const gloryPng = glorySprite.costumes.find((c) => c.name === 'ImportedHero.png');
+  assert.ok(gloryPng);
+  assert.equal(gloryPng.dataFormat, 'png');
+  const glorySnd = glorySprite.sounds.find((s) => s.name === 'CustomChime');
+  assert.ok(glorySnd);
+  assert.ok(glorySnd.dataUrl?.startsWith('data:audio/wav;base64,'));
+  assert.equal(glorySnd.preset, 'custom');
+});
+
+test('Themes engine recolors SVGs cleanly across themes, adjusts sound synths, and persists in .glory', async () => {
+  const sampleSvg = '<svg><rect fill="#2563EB" stroke="#1D4ED8"/><circle fill="#0F294D"/></svg>';
+  const toPink = recolorSvgAcrossThemes(sampleSvg, 'azure', 'pink');
+  assert.ok(toPink.includes('#EC4899'));
+  assert.ok(toPink.includes('#DB2777'));
+  assert.ok(toPink.includes('#500724'));
+
+  const toGreen = recolorSvgAcrossThemes(toPink, 'pink', 'green');
+  assert.ok(toGreen.includes('#10B981'));
+
+  const toYellow = recolorSvgAcrossThemes(toGreen, 'green', 'yellow');
+  assert.ok(toYellow.includes('#EAB308'));
+
+  const backToAzure = recolorSvgAcrossThemes(toYellow, 'yellow', 'azure');
+  assert.equal(backToAzure, sampleSvg);
+
+  const project = createOceanDasherProject();
+  const recoloredProject = recolorProjectForTheme(project, 'azure', 'pink');
+  const stage = recoloredProject.targets.find((t) => t.isStage);
+  assert.ok(stage);
+  assert.ok((stage.costumes[0].rawSvg ?? '').includes('#EC4899') || (stage.costumes[0].rawSvg ?? '').includes('#FCE7F3'));
+
+  const sub = recoloredProject.targets.find((t) => !t.isStage);
+  assert.ok(sub);
+  assert.equal(sub.sounds[0].synth?.waveform, 'sine');
+  assert.ok((sub.sounds[0].synth?.startFreq ?? 0) > 0);
+
+  const adjusted = getThemeAdjustedSynth({waveform: 'triangle', startFreq: 400, endFreq: 800, durationSec: 0.2, volume: 80}, 'yellow');
+  assert.equal(adjusted.waveform, 'square');
+  assert.ok(adjusted.startFreq > 400);
+
+  const gloryBlob = await exportGloryBlob(recoloredProject, ['score'], {
+    ...DEFAULT_SCRATCH_ADDONS,
+    theme: 'pink',
+  });
+  const imported = await importArchiveBuffer(await gloryBlob.arrayBuffer(), 'Themed.glory');
+  assert.equal(imported.project.addons?.theme, 'pink');
+});
+
+test('Simple 3D scene projection builds sorted triangles for box, house, and tree', () => {
+  const emptyWhenDisabled = projectSimple3DScene(
+    {enabled: false, far: 240, height: 60, spin: 30},
+    [{name: 'b', shape: 'box', x: 0, y: 0, z: 0, rotX: 0, rotY: 20, size: 100, color: '#2563EB'}],
+  );
+  assert.equal(emptyWhenDisabled.length, 0);
+
+  const tris = projectSimple3DScene(
+    {enabled: true, far: 240, height: 60, spin: 30},
+    [
+      {name: 'b', shape: 'box', x: -60, y: 0, z: 0, rotX: 0, rotY: 20, size: 100, color: '#2563EB'},
+      {name: 'h', shape: 'house', x: 0, y: 0, z: 20, rotX: 0, rotY: 15, size: 100, color: '#F59E0B'},
+      {name: 't', shape: 'tree', x: 70, y: 0, z: -10, rotX: 0, rotY: 0, size: 100, color: '#10B981'},
+    ],
+  );
+  // 16 ground quads (32 tris) + box (12) + house + tree
+  assert.ok(tris.length > 60);
+  for (let i = 0; i < tris.length - 1; i++) {
+    assert.ok(tris[i].depth >= tris[i + 1].depth);
+  }
+});
+
+test('Scratch VM executes TTS & 3D World direct statements and updates position & state', () => {
+  const vm = new MahigoScratchVm();
+  vm.loadProject(createOceanDasherProject());
+
+  vm.executeDirectStatement({
+    id: 'tts_eng',
+    type: 'tts_set_engine',
+    fields: {ENGINE: 'bing'},
+    inputs: {},
+    next: null,
+  });
+  assert.equal(vm.getSnapshot().tts.activeEngine, 'bing');
+  vm.executeDirectStatement({
+    id: 'tts_say',
+    type: 'tts_speak',
+    fields: {ENGINE: 'webspeech'},
+    inputs: {
+      TEXT: {id: 't1', type: 'text', fields: {TEXT: 'Hello Mahigo!'}, inputs: {}, next: null},
+    },
+    next: null,
+  });
+  let snap = vm.getSnapshot();
+  assert.equal(snap.tts.activeEngine, 'webspeech');
+  assert.equal(snap.tts.lastSpoken, 'Hello Mahigo!');
+
+  vm.executeDirectStatement({
+    id: 'add_3d',
+    type: 'simple3d_add_thing',
+    fields: {SHAPE: 'house'},
+    inputs: {
+      NAME: {id: 'n1', type: 'text', fields: {TEXT: 'home'}, inputs: {}, next: null},
+      X: {id: 'x1', type: 'math_number', fields: {NUM: 25}, inputs: {}, next: null},
+      Y: {id: 'y1', type: 'math_number', fields: {NUM: 0}, inputs: {}, next: null},
+      Z: {id: 'z1', type: 'math_number', fields: {NUM: -10}, inputs: {}, next: null},
+    },
+    next: null,
+  });
+  vm.executeDirectStatement({
+    id: 'move_3d',
+    type: 'simple3d_move_thing',
+    fields: {},
+    inputs: {
+      NAME: {id: 'n2', type: 'text', fields: {TEXT: 'home'}, inputs: {}, next: null},
+      DX: {id: 'dx', type: 'math_number', fields: {NUM: 15}, inputs: {}, next: null},
+      DY: {id: 'dy', type: 'math_number', fields: {NUM: 5}, inputs: {}, next: null},
+      DZ: {id: 'dz', type: 'math_number', fields: {NUM: 0}, inputs: {}, next: null},
+    },
+    next: null,
+  });
+  vm.executeDirectStatement({
+    id: 'spin_3d',
+    type: 'simple3d_spin_thing',
+    fields: {},
+    inputs: {
+      NAME: {id: 'n3', type: 'text', fields: {TEXT: 'home'}, inputs: {}, next: null},
+      ANGLE: {id: 'ang', type: 'math_number', fields: {NUM: 45}, inputs: {}, next: null},
+    },
+    next: null,
+  });
+  snap = vm.getSnapshot();
+  assert.equal(snap.simple3d.enabled, true);
+  assert.equal(snap.simple3d.objectCount, 1);
+
+  vm.executeDirectStatement({
+    id: 'clear_3d',
+    type: 'simple3d_clear',
+    fields: {},
+    inputs: {},
+    next: null,
+  });
+  assert.equal(vm.getSnapshot().simple3d.objectCount, 0);
+
+  const sub = snap.sprites.find((s) => s.name === 'Mahigo Sub');
+  assert.ok(sub);
+  vm.setSpritePosition(sub.id, 120, -45);
+  const movedSub = vm.getSnapshot().sprites.find((s) => s.id === sub.id);
+  assert.equal(movedSub?.x, 120);
+  assert.equal(movedSub?.y, -45);
+});
+
+test('hitTestStageSprites picks topmost visible sprite and ignores stage/hidden sprites', () => {
+  const sprites: RuntimeSprite[] = [
+    makeTestSprite({id: 'stage', isStage: true, x: 0, y: 0, size: 100, layerOrder: 0}),
+    makeTestSprite({id: 'hidden', name: 'Hidden', x: 0, y: 0, size: 100, visible: false, layerOrder: 5}),
+    makeTestSprite({id: 'back', name: 'Back', x: 0, y: 0, size: 100, visible: true, layerOrder: 1}),
+    makeTestSprite({id: 'front', name: 'Front', x: 10, y: 10, size: 100, visible: true, layerOrder: 3}),
+  ];
+  const hitCenter = hitTestStageSprites(sprites, 5, 5);
+  assert.equal(hitCenter?.id, 'front');
+  const hitMiss = hitTestStageSprites(sprites, 200, 150);
+  assert.equal(hitMiss, null);
+});
+
+
