@@ -1,0 +1,5 @@
+{
+  "$schema": "https://edgeone.ai/schema/edgeone.json",
+  "buildCommand": "bun run build",
+  "outputDirectory": "dist/app/browser"
+}

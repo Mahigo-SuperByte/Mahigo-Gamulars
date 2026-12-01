@@ -32,7 +32,12 @@ let globalMahigoTheme: BlocklyTypes.Theme | null = null;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule],
   template: `
-    <div class="flex h-full min-h-[520px] bg-[var(--m-surface)] rounded-xl border border-[var(--m-border)] overflow-hidden">
+    <div
+      [class]="
+        'flex h-full bg-[var(--m-surface)] rounded-xl border border-[var(--m-border)] overflow-hidden transition-all ' +
+        (studio.workspaceLayout() === 'largest' ? 'min-h-[calc(100vh-130px)] shadow-md' : 'min-h-[520px] lg:min-h-[580px]')
+      "
+    >
       <!-- Scratch-Style Category Rail (Theme-Aware + Color Dots) -->
       <nav
         aria-label="Block categories"
@@ -141,6 +146,73 @@ let globalMahigoTheme: BlocklyTypes.Theme | null = null;
               class="p-1.5 rounded-md text-[var(--m-primary-hover)] hover:bg-[var(--m-tint-strong)] transition-colors cursor-pointer"
             >
               <span class="material-icons text-[18px]" aria-hidden="true">auto_fix_high</span>
+            </button>
+
+            <div class="h-4 w-px bg-[var(--m-border-strong)] mx-0.5"></div>
+
+            <!-- Workspace Layout Selector (Standard / Large / Largest) -->
+            <div class="flex items-center gap-0.5 bg-[var(--m-tint)] p-0.5 rounded-md border border-[var(--m-border-strong)]" title="Editor Space / Layout Size">
+              <button
+                type="button"
+                data-testid="blockly-layout-standard"
+                (click)="studio.setWorkspaceLayout('standard')"
+                [title]="'Standard Split View'"
+                [class]="
+                  'p-1 rounded text-xs cursor-pointer ' +
+                  (studio.workspaceLayout() === 'standard'
+                    ? 'bg-white text-[var(--m-primary-hover)] shadow-xs font-bold'
+                    : 'text-[var(--m-muted)] hover:bg-white/60')
+                "
+              >
+                <span class="material-icons text-[15px]" aria-hidden="true">view_column</span>
+              </button>
+              <button
+                type="button"
+                data-testid="blockly-layout-large"
+                (click)="studio.setWorkspaceLayout('large')"
+                [title]="'Large Code Workspace (Small Stage)'"
+                [class]="
+                  'p-1 rounded text-xs cursor-pointer ' +
+                  (studio.workspaceLayout() === 'large'
+                    ? 'bg-white text-[var(--m-primary-hover)] shadow-xs font-bold'
+                    : 'text-[var(--m-muted)] hover:bg-white/60')
+                "
+              >
+                <span class="material-icons text-[15px]" aria-hidden="true">view_sidebar</span>
+              </button>
+              <button
+                type="button"
+                data-testid="blockly-layout-largest"
+                (click)="studio.setWorkspaceLayout('largest')"
+                [title]="'Largest Code Workspace (Full Width)'"
+                [class]="
+                  'p-1 rounded text-xs cursor-pointer ' +
+                  (studio.workspaceLayout() === 'largest'
+                    ? 'bg-white text-[var(--m-primary-hover)] shadow-xs font-bold'
+                    : 'text-[var(--m-muted)] hover:bg-white/60')
+                "
+              >
+                <span class="material-icons text-[15px]" aria-hidden="true">fullscreen</span>
+              </button>
+            </div>
+
+            <!-- Prominent Button to Make Code Workspace Largest / Restore View -->
+            <button
+              type="button"
+              data-testid="toggle-largest-code-btn"
+              (click)="studio.toggleMaximizeCode()"
+              [title]="studio.workspaceLayout() === 'largest' ? 'Restore Standard Split' : 'Make Code Workspace Largest (Full Width)'"
+              [class]="
+                'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer whitespace-nowrap ' +
+                (studio.workspaceLayout() === 'largest'
+                  ? 'bg-[var(--m-primary)] text-white shadow-xs'
+                  : 'bg-white border border-[var(--m-border-strong)] text-[var(--m-primary-hover)] hover:bg-[var(--m-tint)]')
+              "
+            >
+              <span class="material-icons text-[16px]" aria-hidden="true">
+                {{ studio.workspaceLayout() === 'largest' ? 'close_fullscreen' : 'fit_screen' }}
+              </span>
+              <span>{{ studio.workspaceLayout() === 'largest' ? 'Restore View' : 'Maximize Code' }}</span>
             </button>
           </div>
         </div>

@@ -77,6 +77,46 @@ import {StudioService} from '../services/studio.service';
         </div>
 
         <div class="flex items-center gap-1">
+          <!-- Scratch-Style Stage Size / Code Expansion Controls -->
+          <div class="flex items-center gap-0.5 bg-[var(--m-tint)] p-0.5 rounded-lg border border-[var(--m-border)] mr-1">
+            <button
+              type="button"
+              data-testid="stage-size-small-btn"
+              (click)="studio.setWorkspaceLayout('large')"
+              [title]="'Small Stage (Larger Code Space)'"
+              [class]="
+                'p-1 rounded text-[var(--m-primary-hover)] cursor-pointer ' +
+                (studio.workspaceLayout() === 'large' ? 'bg-white shadow-xs font-bold' : 'hover:bg-white/60 text-[var(--m-muted)]')
+              "
+            >
+              <span class="material-icons text-[15px]" aria-hidden="true">view_sidebar</span>
+            </button>
+            <button
+              type="button"
+              data-testid="stage-size-standard-btn"
+              (click)="studio.setWorkspaceLayout('standard')"
+              [title]="'Standard Stage Split'"
+              [class]="
+                'p-1 rounded text-[var(--m-primary-hover)] cursor-pointer ' +
+                (studio.workspaceLayout() === 'standard' ? 'bg-white shadow-xs font-bold' : 'hover:bg-white/60 text-[var(--m-muted)]')
+              "
+            >
+              <span class="material-icons text-[15px]" aria-hidden="true">view_column</span>
+            </button>
+            <button
+              type="button"
+              data-testid="stage-size-max-code-btn"
+              (click)="studio.setWorkspaceLayout('largest')"
+              [title]="'Maximize Code Workspace (Largest)'"
+              [class]="
+                'p-1 rounded text-[var(--m-primary-hover)] cursor-pointer ' +
+                (studio.workspaceLayout() === 'largest' ? 'bg-white shadow-xs font-bold' : 'hover:bg-white/60 text-[var(--m-muted)]')
+              "
+            >
+              <span class="material-icons text-[15px]" aria-hidden="true">fullscreen</span>
+            </button>
+          </div>
+
           <button
             type="button"
             (click)="studio.toggleSound()"
@@ -95,7 +135,7 @@ import {StudioService} from '../services/studio.service';
             title="Fullscreen Play Mode"
             class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-tint)] hover:bg-[var(--m-tint-strong)] text-[var(--m-primary-hover)] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <span class="material-icons text-[15px]" aria-hidden="true">fullscreen</span>
+            <span class="material-icons text-[15px]" aria-hidden="true">play_arrow</span>
             <span>Play</span>
           </button>
         </div>

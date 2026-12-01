@@ -33,6 +33,7 @@ import {
 
 export type EditorTab = 'code' | 'costumes' | 'sounds' | 'kudwasm' | 'apis';
 export type GameShellState = 'title' | 'playing' | 'paused' | 'gameover';
+export type WorkspaceLayoutMode = 'standard' | 'large' | 'largest';
 
 @Injectable({providedIn: 'root'})
 export class StudioService {
@@ -44,6 +45,8 @@ export class StudioService {
   readonly screenMode = signal<'title' | 'studio'>('title');
   readonly playModalOpen = signal<boolean>(false);
   readonly gameShellState = signal<GameShellState>('title');
+  readonly workspaceLayout = signal<WorkspaceLayoutMode>('standard');
+  readonly floatingStageOpen = signal<boolean>(false);
 
   readonly project = signal<MahigoProject>(createOceanDasherProject());
   readonly selectedTargetId = signal<string>('sprite-sub');
@@ -818,4 +821,30 @@ export class StudioService {
       }, 3200);
     }
   }
+
+  setWorkspaceLayout(mode: WorkspaceLayoutMode): void {
+    this.workspaceLayout.set(mode);
+    if (mode === 'largest') {
+      this.showNotice('Maximized Code Workspace (Largest View)');
+    } else if (mode === 'large') {
+      this.showNotice('Large Code Workspace with Compact Stage');
+    } else {
+      this.showNotice('Standard Code & Stage Split View');
+    }
+    if (this.isBrowser) {
+      window.dispatchEvent(new Event('resize'));
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 200);
+    }
+  }
+
+  toggleMaximizeCode(): void {
+    const next = this.workspaceLayout() === 'largest' ? 'standard' : 'largest';
+    this.setWorkspaceLayout(next);
+  }
+
+  toggleFloatingStage(): void {
+    this.floatingStageOpen.update((v) => !v);
+  }
 }
+

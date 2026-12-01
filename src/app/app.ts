@@ -102,6 +102,60 @@ import {EditorTab, StudioService} from './services/studio.service';
             }
           </nav>
 
+          <!-- Workspace Space / Layout Mode Selector (Standard / Large Code / Largest Code) -->
+          <div class="flex items-center gap-0.5 bg-[var(--m-header-deep)] p-0.5 rounded-lg shrink-0 border border-white/10" title="Workspace Layout Size">
+            <button
+              type="button"
+              data-testid="layout-standard-btn"
+              (click)="studio.setWorkspaceLayout('standard')"
+              [attr.aria-pressed]="studio.workspaceLayout() === 'standard'"
+              [class]="
+                'inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ' +
+                (studio.workspaceLayout() === 'standard'
+                  ? 'bg-white text-[var(--m-primary-hover)] shadow-xs font-bold'
+                  : 'text-white/80 hover:text-white')
+              "
+              title="Standard Split View (Default)"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">view_column</span>
+              <span class="hidden 2xl:inline">Split</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="layout-large-btn"
+              (click)="studio.setWorkspaceLayout('large')"
+              [attr.aria-pressed]="studio.workspaceLayout() === 'large'"
+              [class]="
+                'inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ' +
+                (studio.workspaceLayout() === 'large'
+                  ? 'bg-white text-[var(--m-primary-hover)] shadow-xs font-bold'
+                  : 'text-white/80 hover:text-white')
+              "
+              title="Large Code View (Small Stage)"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">view_sidebar</span>
+              <span class="hidden 2xl:inline">Large</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="layout-largest-btn"
+              (click)="studio.setWorkspaceLayout('largest')"
+              [attr.aria-pressed]="studio.workspaceLayout() === 'largest'"
+              [class]="
+                'inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ' +
+                (studio.workspaceLayout() === 'largest'
+                  ? 'bg-white text-[var(--m-primary-hover)] shadow-xs font-bold'
+                  : 'text-white/80 hover:text-white')
+              "
+              title="Largest Code View (Maximized 100% Full Width Code Canvas)"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">fullscreen</span>
+              <span class="hidden 2xl:inline">Largest</span>
+            </button>
+          </div>
+
           <!-- Archive & Addon Actions (.SB3 & .GLORY) -->
           <div class="flex items-center gap-1 shrink-0">
             <button
@@ -145,10 +199,28 @@ import {EditorTab, StudioService} from './services/studio.service';
           </div>
         </header>
 
-        <!-- Studio Split Workspace -->
-        <main class="flex-1 p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-[1600px] w-full mx-auto">
-          <!-- Left / Primary Editor Pane -->
-          <section class="lg:col-span-7 xl:col-span-8 flex flex-col min-h-[540px]">
+        <!-- Dynamic Studio Workspace (Standard / Large / Largest) -->
+        <main
+          [class]="
+            'flex-1 transition-all ' +
+            (studio.workspaceLayout() === 'largest'
+              ? 'p-2 lg:p-3 w-full max-w-none flex flex-col'
+              : studio.workspaceLayout() === 'large'
+                ? 'p-2.5 lg:p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 max-w-none w-full mx-auto'
+                : 'p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-[1600px] w-full mx-auto')
+          "
+        >
+          <!-- Primary Editor Pane (Code / Costumes / Sounds / KudWasm / APIs) -->
+          <section
+            [class]="
+              'flex flex-col transition-all ' +
+              (studio.workspaceLayout() === 'largest'
+                ? 'w-full flex-1 min-h-[calc(100vh-125px)]'
+                : studio.workspaceLayout() === 'large'
+                  ? 'lg:col-span-9 xl:col-span-10 min-h-[580px]'
+                  : 'lg:col-span-7 xl:col-span-8 min-h-[540px]')
+            "
+          >
             @switch (studio.activeEditorTab()) {
               @case ('code') {
                 <app-blockly-editor class="flex-1 block" />
@@ -168,12 +240,72 @@ import {EditorTab, StudioService} from './services/studio.service';
             }
           </section>
 
-          <!-- Right / Stage + Sprites Pane -->
-          <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
-            <app-stage-canvas />
-            <app-sprite-panel />
-          </aside>
+          <!-- Right / Stage + Sprites Pane (Visible in Standard & Large Mode) -->
+          @if (studio.workspaceLayout() !== 'largest') {
+            <aside
+              [class]="
+                'flex flex-col gap-3 min-w-0 transition-all ' +
+                (studio.workspaceLayout() === 'large' ? 'lg:col-span-3 xl:col-span-2' : 'lg:col-span-5 xl:col-span-4')
+              "
+            >
+              <app-stage-canvas />
+              <app-sprite-panel />
+            </aside>
+          }
         </main>
+
+        <!-- Floating Stage Widget & Toggle (When in Largest Mode) -->
+        @if (studio.workspaceLayout() === 'largest') {
+          <div class="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2">
+            @if (studio.floatingStageOpen()) {
+              <div
+                class="w-80 sm:w-96 bg-[var(--m-surface)] rounded-2xl border-2 border-[var(--m-primary)] shadow-2xl overflow-hidden flex flex-col"
+              >
+                <div class="px-3 py-2 bg-[var(--m-soft)] border-b border-[var(--m-border)] flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center gap-1.5">
+                    <span class="material-icons text-[15px] text-[var(--m-primary)]" aria-hidden="true">smart_display</span>
+                    <span>Floating Stage Preview</span>
+                  </span>
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      (click)="studio.setWorkspaceLayout('standard')"
+                      class="px-2 py-0.5 rounded text-[var(--m-primary-hover)] hover:bg-[var(--m-tint)] cursor-pointer text-[10px] font-bold border border-[var(--m-border-strong)]"
+                      title="Dock Stage Back into Split View"
+                    >
+                      Dock Stage
+                    </button>
+                    <button
+                      type="button"
+                      (click)="studio.toggleFloatingStage()"
+                      class="p-1 rounded text-[var(--m-muted)] hover:text-[var(--m-ink)] cursor-pointer"
+                      aria-label="Close Floating Stage"
+                    >
+                      <span class="material-icons text-[16px]" aria-hidden="true">close</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="p-2 space-y-2 max-h-[75vh] overflow-y-auto">
+                  <app-stage-canvas />
+                  <app-sprite-panel />
+                </div>
+              </div>
+            }
+
+            <button
+              type="button"
+              data-testid="floating-stage-toggle"
+              (click)="studio.toggleFloatingStage()"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[var(--m-primary)] hover:bg-[var(--m-primary-hover)] text-white text-xs font-bold shadow-xl cursor-pointer transition-all hover:scale-105"
+              [title]="studio.floatingStageOpen() ? 'Hide Floating Stage' : 'Open Floating Stage Preview'"
+            >
+              <span class="material-icons text-[17px]" aria-hidden="true">
+                {{ studio.floatingStageOpen() ? 'close' : 'smart_display' }}
+              </span>
+              <span>{{ studio.floatingStageOpen() ? 'Hide Stage' : 'Floating Stage' }}</span>
+            </button>
+          </div>
+        }
 
         <!-- Notice Toast -->
         @if (studio.statusBanner(); as notice) {
