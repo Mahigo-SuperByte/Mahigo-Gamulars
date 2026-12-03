@@ -819,6 +819,9 @@ export async function importArchiveBuffer(
     text_engine: 'text_engine',
     physics: 'physics',
     particles: 'particles',
+    ai: 'ai',
+    puter: 'ai',
+    pollinations: 'ai',
   };
 
   const activeExtensions = Array.from(

@@ -8,7 +8,8 @@ export type ExtensionId =
   | 'api'
   | 'text_engine'
   | 'physics'
-  | 'particles';
+  | 'particles'
+  | 'ai';
 
 export type MahigoThemeId = 'azure' | 'pink' | 'red' | 'green' | 'yellow';
 
@@ -231,6 +232,7 @@ export interface RuntimeSprite {
   effects: SpriteEffects;
   sayText: string;
   sayMode: 'say' | 'think' | null;
+  sayClearAtMs?: number;
   penDown: boolean;
   penColor: string;
   penSize: number;
@@ -324,3 +326,71 @@ export interface ApiRuntimeState {
   lastResponse: string;
   headers: Record<string, string>;
 }
+
+export type AiProviderId = 'puter' | 'pollinations' | 'mahigo_cloud';
+
+export interface AiRuntimeState {
+  busy: boolean;
+  lastPrompt: string;
+  lastResponse: string;
+  lastImageUrl: string;
+  activeProvider: AiProviderId;
+  history: {prompt: string; response: string; provider: AiProviderId; timestamp: number}[];
+}
+
+export interface UserAccount {
+  id: string;
+  username: string;
+  email: string;
+  avatar: string;
+  bio?: string;
+  createdAt: number;
+}
+
+export interface SavedProjectSummary {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  author: string;
+  targetsCount: number;
+  updatedAt: number;
+  createdAt: number;
+  thumbnailSvg?: string;
+  savedToAccount?: boolean;
+  savedToIndexedDb?: boolean;
+  sizeBytes?: number;
+}
+
+export type TemplateCategoryId =
+  | 'arcade'
+  | 'simple3d'
+  | 'pen_art'
+  | 'physics'
+  | 'tts_stories'
+  | 'ai_npcs'
+  | 'kudwasm'
+  | 'music'
+  | 'quiz'
+  | 'space';
+
+export type TemplateDifficulty = 'Beginner' | 'Intermediate' | 'Creator';
+
+export interface TemplateCatalogEntry {
+  id: string;
+  index: number;
+  title: string;
+  category: TemplateCategoryId;
+  categoryLabel: string;
+  description: string;
+  extensions: ExtensionId[];
+  theme: MahigoThemeId;
+  difficulty: TemplateDifficulty;
+  spriteKey: string;
+  secondarySpriteKey: string;
+  backdropIndex: number;
+}
+
+
+
+

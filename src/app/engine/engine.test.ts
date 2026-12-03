@@ -494,4 +494,217 @@ test('hitTestStageSprites picks topmost visible sprite and ignores stage/hidden 
   assert.equal(hitMiss, null);
 });
 
+test('Zero-API-key AI CDN provides text, NPC dialogue, and costume generation without API key', async () => {
+  const {generateAiText, generateAiCostumeImage} = await import('./ai-cdn');
+
+  // Test zero-key text generation
+  const res = await generateAiText('Tell me a quest', 'pollinations');
+  assert.ok(res.text.length > 0);
+  assert.ok(['pollinations', 'puter', 'mahigo_cloud'].includes(res.provider));
+
+  // Test character dialogue
+  const charRes = await generateAiText('Submarine approaching', 'mahigo_cloud', undefined, 'Captain Mahigo');
+  assert.ok(charRes.text.length > 0);
+
+  // Test zero-key costume generation returns valid data URL
+  const imgRes = await generateAiCostumeImage('ocean turtle', 'pixel-art');
+  assert.ok(imgRes.dataUrl.startsWith('data:image/'));
+  assert.ok(imgRes.prompt.includes('ocean turtle'));
+});
+
+test('MahigoScratchVm executes AI extension blocks, evaluates reporters, and updates snapshot', async () => {
+  const project = createOceanDasherProject();
+  const vm = new MahigoScratchVm();
+  vm.loadProject(project);
+
+  const initialSnap = vm.getSnapshot();
+  assert.ok(initialSnap.ai);
+  assert.equal(initialSnap.ai.busy, false);
+  assert.equal(initialSnap.ai.activeProvider, 'pollinations');
+
+  // 1. ai_set_provider block
+  vm.executeDirectStatement({
+    id: 'ai_prov',
+    type: 'ai_set_provider',
+    fields: {PROVIDER: 'puter'},
+    inputs: {},
+    next: null,
+  });
+  assert.equal(vm.getSnapshot().ai.activeProvider, 'puter');
+
+  // 2. ai_classify reporter
+  const posVal = vm.evalDirectValue({
+    id: 'ai_class_1',
+    type: 'ai_classify',
+    fields: {},
+    inputs: {TEXT: {id: 't1', type: 'text', fields: {TEXT: 'I love this awesome game!'}, inputs: {}, next: null}},
+    next: null,
+  });
+  assert.equal(posVal, 'positive');
+
+  const negVal = vm.evalDirectValue({
+    id: 'ai_class_2',
+    type: 'ai_classify',
+    fields: {},
+    inputs: {TEXT: {id: 't2', type: 'text', fields: {TEXT: 'Oh no, I hate losing!'}, inputs: {}, next: null}},
+    next: null,
+  });
+  assert.equal(negVal, 'negative');
+
+  // 3. ai_choose reporter
+  const chosen = vm.evalDirectValue({
+    id: 'ai_ch',
+    type: 'ai_choose',
+    fields: {},
+    inputs: {
+      CHOICE_A: {id: 'ca', type: 'text', fields: {TEXT: 'Fire torpedoes'}, inputs: {}, next: null},
+      CHOICE_B: {id: 'cb', type: 'text', fields: {TEXT: 'Swim stealthily'}, inputs: {}, next: null},
+      CONTEXT: {id: 'cx', type: 'text', fields: {TEXT: 'torpedoes loaded'}, inputs: {}, next: null},
+    },
+    next: null,
+  });
+  assert.equal(chosen, 'Fire torpedoes');
+
+  // 4. ai_is_busy boolean reporter
+  const isBusy = vm.evalDirectBoolean({
+    id: 'ai_busy',
+    type: 'ai_is_busy',
+    fields: {},
+    inputs: {},
+    next: null,
+  });
+  assert.equal(isBusy, false);
+
+  // 5. ai_character_dialogue statement
+  const sub = vm.getSnapshot().sprites.find((s) => s.name === 'Mahigo Sub');
+  assert.ok(sub);
+  vm.executeDirectStatement({
+    id: 'ai_char_dlg',
+    type: 'ai_character_dialogue',
+    fields: {MOOD: 'heroic'},
+    inputs: {
+      CHARACTER: {id: 'cname', type: 'text', fields: {TEXT: 'Captain Mahigo'}, inputs: {}, next: null},
+      PROMPT: {id: 'cprompt', type: 'text', fields: {TEXT: 'Dive deeper!'}, inputs: {}, next: null},
+    },
+    next: null,
+  }, sub);
+
+  // Directly await VM helper to ensure deterministic completion
+  await vm.runAiTextQuery('Dive deeper!', 'mahigo_cloud', undefined, 'Captain Mahigo', sub);
+
+  const afterSnap = vm.getSnapshot();
+  assert.ok(afterSnap.ai.lastResponse.length > 0);
+  assert.ok(afterSnap.ai.history.length > 0);
+
+  // 6. ai_last_response reporter
+  const lastResp = vm.evalDirectValue({
+    id: 'ai_last',
+    type: 'ai_last_response',
+    fields: {},
+    inputs: {},
+    next: null,
+  });
+  assert.equal(lastResp, afterSnap.ai.lastResponse);
+
+  // 7. ai_generate_costume statement adds costume to sprite
+  const origCostumesLen = sub.costumes.length;
+  await vm.runAiCostumeGeneration('glowing crystal sub', 'pixel-art', sub);
+
+  const updatedSub = vm.getSnapshot().sprites.find((s) => s.id === sub.id);
+  assert.ok(updatedSub);
+  assert.ok(updatedSub.costumes.length > origCostumesLen);
+});
+
+test('Template catalog generates exactly 500 unique playable project templates across 10 categories', async () => {
+  const {
+    TEMPLATE_CATALOG,
+    TEMPLATE_CATEGORIES,
+    TOTAL_TEMPLATE_COUNT,
+    buildTemplateProject,
+    filterTemplateCatalog,
+  } = await import('./template-catalog');
+
+  assert.equal(TOTAL_TEMPLATE_COUNT, 500);
+  assert.equal(TEMPLATE_CATALOG.length, 500);
+  assert.equal(TEMPLATE_CATEGORIES.length, 10);
+
+  const ids = new Set(TEMPLATE_CATALOG.map((e) => e.id));
+  const titles = new Set(TEMPLATE_CATALOG.map((e) => e.title));
+  assert.equal(ids.size, 500, 'All 500 template IDs must be unique');
+  assert.equal(titles.size, 500, 'All 500 template titles must be unique');
+
+  // Verify each category has 50 templates
+  for (const cat of TEMPLATE_CATEGORIES) {
+    const catEntries = filterTemplateCatalog('', cat.id);
+    assert.equal(catEntries.length, 50, `Expected 50 templates in category ${cat.id}`);
+  }
+
+  // Verify building and running 1 sample template from every single category in the VM
+  const vm = new MahigoScratchVm();
+  for (const cat of TEMPLATE_CATEGORIES) {
+    const sample = TEMPLATE_CATALOG.find((e) => e.category === cat.id && e.index > 4);
+    assert.ok(sample, `Missing generated sample for ${cat.id}`);
+    const proj = buildTemplateProject(sample);
+    assert.equal(proj.title, sample.title);
+    assert.ok(proj.targets.length >= 2);
+    vm.loadProject(proj);
+    vm.startGreenFlag();
+    vm.stepFrame(33);
+    const snap = vm.getSnapshot();
+    assert.ok(snap.sprites.length >= 2);
+  }
+});
+
+test('IndexedDB project store saves, retrieves, lists, estimates bytes, and deletes cleanly', async () => {
+  const {
+    estimateProjectBytes,
+    formatStorageBytes,
+    idbClearProjects,
+    idbDeleteProject,
+    idbGetProject,
+    idbListProjects,
+    idbPutProject,
+  } = await import('./indexed-db');
+
+  await idbClearProjects();
+  const project = createOceanDasherProject();
+  project.id = 'idb_test_ocean_1';
+  project.title = 'IndexedDB Test Dasher';
+
+  const bytes = estimateProjectBytes(project);
+  assert.ok(bytes > 500);
+  assert.ok(formatStorageBytes(bytes).endsWith('KB') || formatStorageBytes(bytes).endsWith('B'));
+
+  await idbPutProject(
+    {
+      id: project.id,
+      userId: 'tester',
+      title: project.title,
+      description: project.description,
+      author: 'Tester',
+      targetsCount: project.targets.length,
+      createdAt: 1000,
+      updatedAt: 2000,
+      savedToAccount: false,
+      savedToIndexedDb: true,
+    },
+    project,
+  );
+
+  const list = await idbListProjects();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].savedToIndexedDb, true);
+  assert.equal(list[0].title, 'IndexedDB Test Dasher');
+
+  const fetched = await idbGetProject(project.id);
+  assert.ok(fetched);
+  assert.equal(fetched.projectJson.targets.length, project.targets.length);
+
+  await idbDeleteProject(project.id);
+  const afterDelete = await idbListProjects();
+  assert.equal(afterDelete.length, 0);
+});
+
+
+
 

@@ -1,12 +1,16 @@
 import {ChangeDetectionStrategy, Component, HostListener, inject} from '@angular/core';
 import {STARTER_PROJECTS} from '../engine/starter-projects';
-import {StudioService} from '../services/studio.service';
+import {TOTAL_TEMPLATE_COUNT} from '../engine/template-catalog';
+import {AuthModalComponent} from './auth-modal.component';
 import {EsrbBadgeComponent} from './esrb-badge.component';
+import {TemplateBrowserModalComponent} from './template-browser-modal.component';
+import {AuthService} from '../services/auth.service';
+import {StudioService} from '../services/studio.service';
 
 @Component({
   selector: 'app-title-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EsrbBadgeComponent],
+  imports: [EsrbBadgeComponent, AuthModalComponent, TemplateBrowserModalComponent],
   template: `
     <main class="min-h-screen bg-[var(--m-bg)] text-[var(--m-ink)] flex flex-col justify-between">
       <!-- Clean Top Publisher Bar -->
@@ -33,6 +37,28 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
 
         <div class="flex flex-wrap items-center gap-3">
           <app-esrb-badge />
+
+          @if (auth.currentUser(); as user) {
+            <button
+              type="button"
+              (click)="auth.openAuthModal('projects')"
+              data-testid="title-account-btn"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[var(--m-ink)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>{{ user.avatar || '⭐' }}</span>
+              <span>{{ user.username }} (My Projects)</span>
+            </button>
+          } @else {
+            <button
+              type="button"
+              (click)="auth.openAuthModal('signin')"
+              data-testid="title-signin-btn"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span class="material-icons text-[18px]" aria-hidden="true">account_circle</span>
+              <span>Sign In / Sign Up</span>
+            </button>
+          }
 
           <label
             class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0"
@@ -110,13 +136,25 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
 
       <!-- Starter SB3 & .GLORY Projects Row -->
       <section class="w-full max-w-[1360px] mx-auto px-6 lg:px-10 pb-8">
-        <div class="flex items-baseline justify-between mb-4">
-          <h2 class="font-display font-bold text-lg text-[var(--m-ink)]">
-            Starter Game Templates
-          </h2>
-          <span class="text-xs text-[var(--m-muted)]">
-            Click any template to open in the Scratch Blockly Editor
-          </span>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-baseline gap-3">
+            <h2 class="font-display font-bold text-lg text-[var(--m-ink)]">
+              Featured Templates
+            </h2>
+            <span class="text-xs text-[var(--m-muted)] tabular-nums">
+              {{ totalTemplates }} playable Scratch &amp; .glory projects ready to remix
+            </span>
+          </div>
+
+          <button
+            type="button"
+            (click)="studio.templatesModalOpen.set(true)"
+            data-testid="browse-500-templates-btn"
+            class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-[var(--m-primary)] hover:bg-[var(--m-primary-hover)] rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+          >
+            <span class="material-icons text-[16px]" aria-hidden="true">grid_view</span>
+            <span>Browse All {{ totalTemplates }} Templates</span>
+          </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -146,11 +184,20 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
           }
         </div>
       </section>
+
+      @if (auth.authModalOpen()) {
+        <app-auth-modal />
+      }
+      @if (studio.templatesModalOpen()) {
+        <app-template-browser-modal />
+      }
     </main>
   `,
 })
 export class TitleScreenComponent {
   readonly studio = inject(StudioService);
+  readonly auth = inject(AuthService);
+  readonly totalTemplates = TOTAL_TEMPLATE_COUNT;
 
   readonly starters = STARTER_PROJECTS.map((s) => {
     const sample = s.create();

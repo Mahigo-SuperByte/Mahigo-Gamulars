@@ -3,8 +3,11 @@ import {KudWasmEngine} from './kudwasm';
 import {projectSimple3DScene} from './simple-3d';
 import {getThemeDefinition} from './themes';
 import {
+  AiProviderId,
+  AiRuntimeState,
   ApiRuntimeState,
   CameraState,
+  CostumeAsset,
   CustomApiDef,
   DEFAULT_SCRATCH_ADDONS,
   MahigoProject,
@@ -22,6 +25,7 @@ import {
   TtsEngineId,
   TtsState,
 } from './types';
+import {generateAiCostumeImage, generateAiText} from './ai-cdn';
 
 export interface AstNode {
   id: string;
@@ -81,6 +85,7 @@ export interface VmPublicSnapshot {
   networkPingMs: number;
   textStamps: TextStamp[];
   particlesCount: number;
+  ai: AiRuntimeState;
 }
 
 interface RawBlocklyNode {
@@ -255,6 +260,16 @@ export class MahigoScratchVm {
     lastStatus: 0,
     lastResponse: '',
     headers: {},
+  };
+
+  // AI Extension (Zero-API-key Puter.js / Pollinations.ai CDN)
+  private aiState: AiRuntimeState = {
+    busy: false,
+    lastPrompt: '',
+    lastResponse: '',
+    lastImageUrl: '',
+    activeProvider: 'pollinations',
+    history: [],
   };
 
   // Audio
@@ -511,6 +526,40 @@ export class MahigoScratchVm {
     };
     this.executeStatement(ast, sprite, dummyThread);
     this.emitChange();
+  }
+
+  evalDirectValue(ast: AstNode, spriteId?: string): string | number {
+    const sprite =
+      (spriteId ? this.sprites.find((s) => s.id === spriteId) : undefined) ??
+      this.sprites.find((s) => !s.isStage) ??
+      this.sprites[0];
+    if (!sprite) return 0;
+    const dummyThread: Thread = {
+      id: 'direct_val',
+      spriteId: sprite.id,
+      hatType: 'direct',
+      stack: [],
+      waitUntilMs: 0,
+      done: false,
+    };
+    return this.evalValue(ast, sprite, dummyThread, 0);
+  }
+
+  evalDirectBoolean(ast: AstNode, spriteId?: string): boolean {
+    const sprite =
+      (spriteId ? this.sprites.find((s) => s.id === spriteId) : undefined) ??
+      this.sprites.find((s) => !s.isStage) ??
+      this.sprites[0];
+    if (!sprite) return false;
+    const dummyThread: Thread = {
+      id: 'direct_bool',
+      spriteId: sprite.id,
+      hatType: 'direct',
+      stack: [],
+      waitUntilMs: 0,
+      done: false,
+    };
+    return this.evalBoolean(ast, sprite, dummyThread);
   }
 
   resumeFromBreakpoint(): void {
@@ -1548,6 +1597,38 @@ export class MahigoScratchVm {
         return false;
       }
 
+      // === EXT: AI (ZERO-API-KEY CDN) ===
+      case 'ai_ask': {
+        const prompt = String(this.evalValue(inp['PROMPT'], sprite, thr, 'What is an awesome game idea?'));
+        const provider = (f['PROVIDER'] as AiProviderId) || this.aiState.activeProvider;
+        this.runAiTextQuery(prompt, provider, undefined, undefined, sprite, thr, false);
+        return true;
+      }
+      case 'ai_say': {
+        const prompt = String(this.evalValue(inp['PROMPT'], sprite, thr, 'Hello from Mahigo AI!'));
+        this.runAiTextQuery(prompt, this.aiState.activeProvider, undefined, undefined, sprite, thr, true);
+        return true;
+      }
+      case 'ai_character_dialogue': {
+        const character = String(this.evalValue(inp['CHARACTER'], sprite, thr, 'Captain Mahigo'));
+        const prompt = String(this.evalValue(inp['PROMPT'], sprite, thr, 'We found the treasure!'));
+        const mood = String(f['MOOD'] || 'happy');
+        const sys = `You are roleplaying as the game character "${character}". Your mood is ${mood}. Reply in character with 1-2 short playful kid-friendly game lines.`;
+        this.runAiTextQuery(prompt, this.aiState.activeProvider, sys, character, sprite, thr, true);
+        return true;
+      }
+      case 'ai_generate_costume': {
+        const prompt = String(this.evalValue(inp['PROMPT'], sprite, thr, 'glowing ocean crystal'));
+        const style = String(f['STYLE'] || 'pixel-art');
+        this.runAiCostumeGeneration(prompt, style, sprite, thr);
+        return true;
+      }
+      case 'ai_set_provider': {
+        const provider = (f['PROVIDER'] as AiProviderId) || 'pollinations';
+        this.aiState.activeProvider = provider;
+        return false;
+      }
+
       // === EXT: TEXT ENGINE ===
       case 'text_engine_draw': {
         const text = String(this.evalValue(inp['TEXT'], sprite, thr, ''));
@@ -1972,6 +2053,28 @@ export class MahigoScratchVm {
         const rawJson = String(this.evalValue(inp['JSON'], sprite, thr, ''));
         return this.extractJsonPath(rawJson, path);
       }
+      case 'ai_last_response':
+        return this.aiState.lastResponse;
+      case 'ai_classify': {
+        const text = String(this.evalValue(inp['TEXT'], sprite, thr, '')).toLowerCase();
+        if (text.includes('happy') || text.includes('love') || text.includes('win') || text.includes('great') || text.includes('fun') || text.includes('cool')) {
+          return 'positive';
+        }
+        if (text.includes('sad') || text.includes('hate') || text.includes('lose') || text.includes('bad') || text.includes('hurt') || text.includes('danger')) {
+          return 'negative';
+        }
+        return 'neutral';
+      }
+      case 'ai_choose': {
+        const a = String(this.evalValue(inp['CHOICE_A'], sprite, thr, 'Option A'));
+        const b = String(this.evalValue(inp['CHOICE_B'], sprite, thr, 'Option B'));
+        const ctx = String(this.evalValue(inp['CONTEXT'], sprite, thr, '')).toLowerCase();
+        const aMatches = ctx.split(/\s+/).filter(w => w.length > 2 && a.toLowerCase().includes(w)).length;
+        const bMatches = ctx.split(/\s+/).filter(w => w.length > 2 && b.toLowerCase().includes(w)).length;
+        if (aMatches > bMatches) return a;
+        if (bMatches > aMatches) return b;
+        return (a.length % 2 === 0) ? a : b;
+      }
       case 'text_engine_measure': {
         const text = String(this.evalValue(inp['TEXT'], sprite, thr, ''));
         return Math.round(text.length * this.textStyle.size * 0.56);
@@ -2066,6 +2169,8 @@ export class MahigoScratchVm {
       }
       case 'api_is_loading':
         return this.apiState.loading;
+      case 'ai_is_busy':
+        return this.aiState.busy;
       case 'physics_on_floor':
         return sprite.onFloor;
       case 'tts_is_speaking':
@@ -2674,6 +2779,83 @@ export class MahigoScratchVm {
     }
   }
 
+  // === AI CDN ZERO-KEY EXTENSION HELPERS ===
+  async runAiTextQuery(
+    prompt: string,
+    provider?: AiProviderId,
+    systemPrompt?: string,
+    character?: string,
+    targetSprite?: RuntimeSprite,
+    thr?: Thread,
+    shouldSay = false,
+  ): Promise<string> {
+    this.aiState.busy = true;
+    this.aiState.lastPrompt = prompt;
+    if (thr) thr.waitingPromise = true;
+    this.emitChange();
+
+    try {
+      const active = provider ?? this.aiState.activeProvider;
+      const res = await generateAiText(prompt, active, systemPrompt, character);
+      this.aiState.lastResponse = res.text;
+      this.aiState.history.unshift({
+        prompt,
+        response: res.text,
+        provider: res.provider,
+        timestamp: Date.now(),
+      });
+      if (this.aiState.history.length > 20) this.aiState.history.pop();
+
+      if (targetSprite && shouldSay) {
+        targetSprite.sayText = res.text;
+        targetSprite.sayClearAtMs = Date.now() + 4500;
+      }
+      return res.text;
+    } finally {
+      this.aiState.busy = false;
+      if (thr) thr.waitingPromise = false;
+      this.emitChange();
+    }
+  }
+
+  async runAiCostumeGeneration(
+    prompt: string,
+    style = 'pixel-art',
+    targetSprite?: RuntimeSprite,
+    thr?: Thread,
+  ): Promise<string> {
+    this.aiState.busy = true;
+    this.aiState.lastPrompt = prompt;
+    if (thr) thr.waitingPromise = true;
+    this.emitChange();
+
+    try {
+      const res = await generateAiCostumeImage(prompt, style);
+      this.aiState.lastImageUrl = res.dataUrl;
+
+      if (targetSprite) {
+        const costumeId = `ai_costume_${Date.now()}`;
+        const newCostume: CostumeAsset = {
+          id: costumeId,
+          name: prompt.slice(0, 18).trim() || 'AI Costume',
+          dataFormat: 'png',
+          rotationCenterX: 64,
+          rotationCenterY: 64,
+          width: 128,
+          height: 128,
+          dataUrl: res.dataUrl,
+        };
+        targetSprite.costumes.push(newCostume);
+        targetSprite.currentCostume = targetSprite.costumes.length - 1;
+      }
+      return res.dataUrl;
+    } finally {
+      this.aiState.busy = false;
+      if (thr) thr.waitingPromise = false;
+      this.emitChange();
+    }
+  }
+
   extractJsonPath(rawJson: string, path: string): string {
     try {
       const parsed = JSON.parse(rawJson) as unknown;
@@ -3143,6 +3325,10 @@ export class MahigoScratchVm {
         camera: {...this.simple3dCamera},
       },
       api: {...this.apiState, headers: {...this.apiState.headers}},
+      ai: {
+        ...this.aiState,
+        history: [...this.aiState.history],
+      },
       networkMessages: [...this.networkMessages],
       cloudStore: cloudObj,
       networkRoom: this.networkRoom,

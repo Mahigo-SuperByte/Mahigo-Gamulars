@@ -81,6 +81,16 @@ interface EditableShape {
                   (change)="onUploadCostumeFile($event)"
                 />
               </label>
+
+              <button
+                type="button"
+                (click)="openAiCostumeModal()"
+                data-testid="ai-generate-costume-btn"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-bold cursor-pointer shadow-xs transition-all"
+              >
+                <mat-icon class="text-[15px] !w-4 !h-4 leading-none">auto_awesome</mat-icon>
+                <span>AI Paint Costume</span>
+              </button>
             </div>
           </div>
 
@@ -759,6 +769,101 @@ interface EditableShape {
               }
             </div>
           </div>
+          <!-- AI Paint Costume Modal Dialog -->
+          @if (aiCostumeModalOpen()) {
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+              <div class="bg-white rounded-2xl shadow-2xl border border-indigo-100 max-w-md w-full overflow-hidden p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-indigo-100">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                      <mat-icon class="text-lg">auto_awesome</mat-icon>
+                    </div>
+                    <div>
+                      <h4 class="font-bold text-sm text-[#0F294D]">AI Costume Generator</h4>
+                      <p class="text-[11px] text-indigo-600 font-medium">Zero-API-key via Puter.js & Pollinations CDN</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="closeAiCostumeModal()"
+                    class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <mat-icon class="text-lg">close</mat-icon>
+                  </button>
+                </div>
+
+                <div class="space-y-3">
+                  <div>
+                    <label for="ai-costume-prompt-input" class="block text-xs font-bold text-slate-700 mb-1">Costume Prompt</label>
+                    <input
+                      id="ai-costume-prompt-input"
+                      type="text"
+                      [value]="aiCostumePrompt()"
+                      (input)="onAiCostumePromptInput($event)"
+                      placeholder="e.g. glowing ocean jelly, robot captain, treasure chest..."
+                      class="w-full px-3 py-2 text-xs border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+                      data-testid="ai-costume-prompt-input"
+                    />
+                  </div>
+
+                  <div>
+                    <span class="block text-xs font-bold text-slate-700 mb-1">Visual Art Style</span>
+                    <div class="grid grid-cols-2 gap-2">
+                      @for (s of styleOptions; track s.id) {
+                        <button
+                          type="button"
+                          (click)="aiCostumeStyle.set(s.id)"
+                          [class]="
+                            'px-2.5 py-1.5 rounded-lg text-xs font-semibold border text-left flex items-center justify-between cursor-pointer ' +
+                            (aiCostumeStyle() === s.id
+                              ? 'bg-indigo-50 border-indigo-500 text-indigo-700 ring-1 ring-indigo-500'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50')
+                          "
+                        >
+                          <span>{{ s.label }}</span>
+                          @if (aiCostumeStyle() === s.id) {
+                            <span class="text-indigo-600 text-[10px] font-bold">✓</span>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between text-[11px] text-indigo-900">
+                    <span class="font-medium">Free CDN Engine:</span>
+                    <span class="font-bold text-indigo-700">Pollinations / Puter.js (Zero Keys)</span>
+                  </div>
+
+                  @if (aiCostumeLoading()) {
+                    <div class="py-6 flex flex-col items-center justify-center gap-2">
+                      <div class="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                      <span class="text-xs text-indigo-700 font-semibold animate-pulse">Generating sprite with AI CDN...</span>
+                    </div>
+                  }
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-indigo-100">
+                  <button
+                    type="button"
+                    (click)="closeAiCostumeModal()"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    (click)="generateAiCostumeNow()"
+                    [disabled]="aiCostumeLoading()"
+                    data-testid="ai-costume-submit-btn"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold shadow-md cursor-pointer"
+                  >
+                    <mat-icon class="text-sm">auto_awesome</mat-icon>
+                    <span>{{ aiCostumeLoading() ? 'Painting...' : 'Generate Sprite' }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
         }
       }
     </div>
@@ -1648,6 +1753,46 @@ export class CostumesSoundsPanelComponent {
       }
       const barH = Math.max(2, peak * (h - 20));
       ctx.fillRect(i * barW + 1, (h - barH) / 2, Math.max(1.5, barW - 2), barH);
+    }
+  }
+
+  // === AI COSTUME GENERATOR STATE & METHODS ===
+  readonly aiCostumeModalOpen = signal<boolean>(false);
+  readonly aiCostumePrompt = signal<string>('cute robot explorer');
+  readonly aiCostumeStyle = signal<string>('pixel-art');
+  readonly aiCostumeLoading = signal<boolean>(false);
+
+  readonly styleOptions = [
+    {id: 'pixel-art', label: '👾 Pixel Art'},
+    {id: 'cartoon', label: '🎨 Cartoon Sprite'},
+    {id: 'vector', label: '📐 Vector Mascot'},
+    {id: 'fantasy', label: '⚔️ Fantasy RPG'},
+  ];
+
+  openAiCostumeModal(): void {
+    this.aiCostumeModalOpen.set(true);
+  }
+
+  closeAiCostumeModal(): void {
+    this.aiCostumeModalOpen.set(false);
+  }
+
+  onAiCostumePromptInput(event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    this.aiCostumePrompt.set(val);
+  }
+
+  async generateAiCostumeNow(): Promise<void> {
+    const prompt = this.aiCostumePrompt().trim() || 'submarine creature';
+    const style = this.aiCostumeStyle();
+    this.aiCostumeLoading.set(true);
+    try {
+      await this.studio.generateAiCostumeForSelected(prompt, style);
+      this.closeAiCostumeModal();
+    } catch {
+      // Fallback handled in generator
+    } finally {
+      this.aiCostumeLoading.set(false);
     }
   }
 }

@@ -1,6 +1,8 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {AddonsModalComponent} from './components/addons-modal.component';
+import {AiModalComponent} from './components/ai-modal.component';
+import {AuthModalComponent} from './components/auth-modal.component';
 import {BlocklyEditorComponent} from './components/blockly-editor.component';
 import {CostumesSoundsPanelComponent} from './components/costumes-sounds-panel.component';
 import {CustomApiPanelComponent} from './components/custom-api-panel.component';
@@ -10,8 +12,10 @@ import {KudWasmPanelComponent} from './components/kudwasm-panel.component';
 import {PlayModeModalComponent} from './components/play-mode-modal.component';
 import {SpritePanelComponent} from './components/sprite-panel.component';
 import {StageCanvasComponent} from './components/stage-canvas.component';
+import {TemplateBrowserModalComponent} from './components/template-browser-modal.component';
 import {TitleScreenComponent} from './components/title-screen.component';
-import {STARTER_PROJECTS} from './engine/starter-projects';
+import {TOTAL_TEMPLATE_COUNT} from './engine/template-catalog';
+import {AuthService} from './services/auth.service';
 import {EditorTab, StudioService} from './services/studio.service';
 
 @Component({
@@ -30,6 +34,9 @@ import {EditorTab, StudioService} from './services/studio.service';
     CostumesSoundsPanelComponent,
     PlayModeModalComponent,
     EsrbBadgeComponent,
+    AiModalComponent,
+    AuthModalComponent,
+    TemplateBrowserModalComponent,
   ],
   template: `
     @if (studio.screenMode() === 'title') {
@@ -37,8 +44,8 @@ import {EditorTab, StudioService} from './services/studio.service';
     } @else {
       <div class="min-h-screen flex flex-col bg-[var(--m-bg)] text-[var(--m-ink)]">
         <!-- Studio Top Bar -->
-        <header class="bg-[var(--m-header)] text-white px-3 py-1.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 border-b border-[var(--m-header-deep)]">
-          <div class="flex items-center gap-2 min-w-0 shrink-0">
+        <header class="bg-[var(--m-header)] text-white px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 border-b border-[var(--m-header-deep)]">
+          <div class="flex items-center gap-1.5 min-w-0 shrink-0">
             <button
               type="button"
               (click)="studio.returnToTitle()"
@@ -56,7 +63,7 @@ import {EditorTab, StudioService} from './services/studio.service';
                   stroke-linejoin="round"
                 />
               </svg>
-              <span class="font-display font-bold text-sm tracking-tight whitespace-nowrap">
+              <span class="font-display font-bold text-xs xl:text-sm tracking-tight whitespace-nowrap">
                 Mahigo Gamulars
               </span>
             </button>
@@ -68,19 +75,19 @@ import {EditorTab, StudioService} from './services/studio.service';
               aria-label="Project title"
               [ngModel]="studio.project().title"
               (ngModelChange)="studio.updateProjectTitle($event)"
-              class="w-28 sm:w-32 px-2 py-1 text-xs font-semibold rounded-md bg-white/15 border border-white/25 text-white placeholder-white/70 focus:outline-none focus:bg-white focus:text-[var(--m-ink)]"
+              class="w-24 xl:w-28 px-2 py-1 text-xs font-semibold rounded-md bg-white/15 border border-white/25 text-white placeholder-white/70 focus:outline-none focus:bg-white focus:text-[var(--m-ink)]"
             />
 
-            <select
-              aria-label="Switch starter template"
-              (change)="onSelectStarter($event)"
-              class="hidden xl:block w-24 px-1.5 py-1 text-xs font-semibold rounded-md bg-[var(--m-header-deep)] border border-white/20 text-white cursor-pointer"
+            <button
+              type="button"
+              (click)="studio.templatesModalOpen.set(true)"
+              data-testid="studio-templates-btn"
+              class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded-md bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-white cursor-pointer whitespace-nowrap tabular-nums"
+              title="Browse 500 Project Templates"
             >
-              <option value="" selected>Templates...</option>
-              @for (s of starters; track s.id) {
-                <option [value]="s.id">{{ s.label }}</option>
-              }
-            </select>
+              <span class="material-icons text-[14px]" aria-hidden="true">grid_view</span>
+              <span>{{ totalTemplates }}</span>
+            </button>
           </div>
 
           <!-- Center Editor View Switcher -->
@@ -102,8 +109,8 @@ import {EditorTab, StudioService} from './services/studio.service';
             }
           </nav>
 
-          <!-- Workspace Space / Layout Mode Selector (Standard / Large Code / Largest Code) -->
-          <div class="flex items-center gap-0.5 bg-[var(--m-header-deep)] p-0.5 rounded-lg shrink-0 border border-white/10" title="Workspace Layout Size">
+          <!-- Workspace Space / Layout Mode Selector (Standard / Large Code / Largest Code) on ultra-wide -->
+          <div class="hidden 2xl:flex items-center gap-0.5 bg-[var(--m-header-deep)] p-0.5 rounded-lg shrink-0 border border-white/10" title="Workspace Layout Size">
             <button
               type="button"
               data-testid="layout-standard-btn"
@@ -118,7 +125,7 @@ import {EditorTab, StudioService} from './services/studio.service';
               title="Standard Split View (Default)"
             >
               <span class="material-icons text-[14px]" aria-hidden="true">view_column</span>
-              <span class="hidden 2xl:inline">Split</span>
+              <span>Split</span>
             </button>
 
             <button
@@ -135,7 +142,7 @@ import {EditorTab, StudioService} from './services/studio.service';
               title="Large Code View (Small Stage)"
             >
               <span class="material-icons text-[14px]" aria-hidden="true">view_sidebar</span>
-              <span class="hidden 2xl:inline">Large</span>
+              <span>Large</span>
             </button>
 
             <button
@@ -152,12 +159,12 @@ import {EditorTab, StudioService} from './services/studio.service';
               title="Largest Code View (Maximized 100% Full Width Code Canvas)"
             >
               <span class="material-icons text-[14px]" aria-hidden="true">fullscreen</span>
-              <span class="hidden 2xl:inline">Largest</span>
+              <span>Largest</span>
             </button>
           </div>
 
-          <!-- Archive & Addon Actions (.SB3 & .GLORY) -->
-          <div class="flex items-center gap-1 shrink-0">
+          <!-- Archive, Account & Addon Actions (.SB3 & .GLORY) -->
+          <div class="flex flex-wrap items-center gap-1 shrink-0">
             <button
               type="button"
               data-testid="open-addons-btn"
@@ -179,22 +186,72 @@ import {EditorTab, StudioService} from './services/studio.service';
               />
             </label>
 
+            <!-- Save Project Button -->
+            <button
+              type="button"
+              (click)="onQuickSave()"
+              data-testid="header-save-project-btn"
+              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors cursor-pointer shadow-xs whitespace-nowrap"
+              title="Save project to Account and IndexedDB"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">save</span>
+              <span>Save</span>
+            </button>
+
+            <!-- Auth Sign In / User Profile Button -->
+            @if (auth.currentUser(); as user) {
+              <button
+                type="button"
+                (click)="auth.openAuthModal('projects')"
+                data-testid="header-account-btn"
+                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                title="Account & Saved Projects"
+              >
+                <span>{{ user.avatar || '⭐' }}</span>
+                <span class="max-w-[70px] truncate font-bold">{{ user.username }}</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="auth.openAuthModal('signin')"
+                data-testid="auth-login-btn"
+                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 border border-white/30 text-white text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                title="Sign in or Sign up to Save Projects"
+              >
+                <span class="material-icons text-[14px]" aria-hidden="true">account_circle</span>
+                <span>Sign In</span>
+              </button>
+            }
+
+            <button
+              type="button"
+              (click)="studio.aiModalOpen.set(true)"
+              data-testid="open-ai-modal-btn"
+              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shadow-xs"
+              title="Open AI Assistant & CDN Engine (Zero API Key)"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">auto_awesome</span>
+              <span>AI CDN</span>
+            </button>
+
             <button
               type="button"
               (click)="studio.exportAsSb3()"
+              title="Export .SB3 Archive"
               class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-tint)] hover:bg-white text-[var(--m-primary-hover)] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
               <span class="material-icons text-[14px]" aria-hidden="true">download</span>
-              <span>Export .SB3</span>
+              <span>.SB3</span>
             </button>
 
             <button
               type="button"
               (click)="studio.exportAsGlory()"
+              title="Export .GLORY Archive"
               class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white hover:bg-[var(--m-tint-strong)] text-[var(--m-ink)] text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
             >
               <span class="material-icons text-[14px]" aria-hidden="true">archive</span>
-              <span>Export .GLORY</span>
+              <span>.GLORY</span>
             </button>
           </div>
         </header>
@@ -328,13 +385,35 @@ import {EditorTab, StudioService} from './services/studio.service';
         @if (studio.playModalOpen()) {
           <app-play-mode-modal />
         }
+        @if (studio.aiModalOpen()) {
+          <app-ai-modal />
+        }
+        @if (auth.authModalOpen()) {
+          <app-auth-modal />
+        }
+        @if (studio.templatesModalOpen()) {
+          <app-template-browser-modal />
+        }
       </div>
     }
   `,
 })
 export class App {
   readonly studio = inject(StudioService);
-  readonly starters = STARTER_PROJECTS;
+  readonly auth = inject(AuthService);
+  readonly totalTemplates = TOTAL_TEMPLATE_COUNT;
+
+  async onQuickSave(): Promise<void> {
+    const project = this.studio.project();
+    const res = await this.auth.saveCurrentProject(project, undefined, undefined, 'auto');
+    if (res.ok) {
+      if (this.auth.isAuthenticated()) {
+        this.studio.showNotice(`Project "${project.title}" saved to Account & IndexedDB!`);
+      } else {
+        this.studio.showNotice(`Project "${project.title}" saved to IndexedDB! Sign in anytime to sync to your Account.`);
+      }
+    }
+  }
 
   readonly tabs: {id: EditorTab; label: string}[] = [
     {id: 'code', label: 'Code'},
@@ -343,14 +422,6 @@ export class App {
     {id: 'kudwasm', label: 'KudWasm'},
     {id: 'apis', label: 'API & Net'},
   ];
-
-  onSelectStarter(ev: Event): void {
-    const select = ev.target as HTMLSelectElement;
-    if (select.value) {
-      this.studio.loadStarterProject(select.value);
-      select.value = '';
-    }
-  }
 
   onImportFile(ev: Event): void {
     const input = ev.target as HTMLInputElement;

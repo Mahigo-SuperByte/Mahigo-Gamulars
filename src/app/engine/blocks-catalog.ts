@@ -126,6 +126,17 @@ export const EXTENSION_CATALOG: ExtensionMeta[] = [
     blockCount: 5,
     categoryLabel: 'Particles',
   },
+  {
+    id: 'ai',
+    name: 'AI CDN (Puter.js & Pollinations)',
+    shortName: 'AI CDN',
+    description: 'Zero-API-key AI generation using Puter.js browser CDN and Pollinations.ai for smart NPC dialogue, dynamic text, and AI sprite costumes.',
+    color: '#6366F1',
+    colorSecondary: '#4F46E5',
+    colorTertiary: '#3730A3',
+    blockCount: 9,
+    categoryLabel: 'AI CDN',
+  },
 ];
 
 const numShadow = (val = 10) => ({
@@ -2348,6 +2359,127 @@ export function getAllBlockDefinitions(): Record<string, unknown>[] {
       output: 'Number',
       style: 'simple3d_blocks',
     },
+
+    // ========================
+    // EXT: AI CDN (Puter.js & Pollinations.ai Zero-API-Key)
+    // ========================
+    {
+      type: 'ai_ask',
+      message0: 'AI ask %1 using %2',
+      args0: [
+        {type: 'input_value', name: 'PROMPT'},
+        {
+          type: 'field_dropdown',
+          name: 'PROVIDER',
+          options: [
+            ['Pollinations AI CDN', 'pollinations'],
+            ['Puter.js CDN', 'puter'],
+            ['Auto CDN', 'mahigo_cloud'],
+          ],
+        },
+      ],
+      previousStatement: null,
+      nextStatement: null,
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_say',
+      message0: 'AI say reply to %1',
+      args0: [{type: 'input_value', name: 'PROMPT'}],
+      previousStatement: null,
+      nextStatement: null,
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_character_dialogue',
+      message0: 'AI character %1 say %2 mood %3',
+      args0: [
+        {type: 'input_value', name: 'CHARACTER'},
+        {type: 'input_value', name: 'PROMPT'},
+        {
+          type: 'field_dropdown',
+          name: 'MOOD',
+          options: [
+            ['happy & adventurous', 'happy'],
+            ['heroic & brave', 'heroic'],
+            ['mysterious & wise', 'mysterious'],
+            ['funny & silly', 'funny'],
+            ['dramatic villain', 'dramatic'],
+          ],
+        },
+      ],
+      previousStatement: null,
+      nextStatement: null,
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_generate_costume',
+      message0: 'AI paint costume from %1 style %2',
+      args0: [
+        {type: 'input_value', name: 'PROMPT'},
+        {
+          type: 'field_dropdown',
+          name: 'STYLE',
+          options: [
+            ['pixel-art', 'pixel-art'],
+            ['cartoon', 'cartoon'],
+            ['vector mascot', 'vector'],
+            ['fantasy RPG', 'fantasy'],
+          ],
+        },
+      ],
+      previousStatement: null,
+      nextStatement: null,
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_classify',
+      message0: 'AI sentiment of %1',
+      args0: [{type: 'input_value', name: 'TEXT'}],
+      output: 'String',
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_choose',
+      message0: 'AI pick between %1 and %2 for context %3',
+      args0: [
+        {type: 'input_value', name: 'CHOICE_A'},
+        {type: 'input_value', name: 'CHOICE_B'},
+        {type: 'input_value', name: 'CONTEXT'},
+      ],
+      output: 'String',
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_set_provider',
+      message0: 'set AI CDN provider to %1',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'PROVIDER',
+          options: [
+            ['Pollinations AI CDN (Open Zero-Key)', 'pollinations'],
+            ['Puter.js CDN (Client-Side Cloud)', 'puter'],
+            ['Mahigo Cloud (Auto Coordinator)', 'mahigo_cloud'],
+          ],
+        },
+      ],
+      previousStatement: null,
+      nextStatement: null,
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_last_response',
+      message0: 'AI last response',
+      output: 'String',
+      style: 'ai_blocks',
+    },
+    {
+      type: 'ai_is_busy',
+      message0: 'AI is thinking?',
+      output: 'Boolean',
+      style: 'ai_blocks',
+    },
   ];
 }
 
@@ -2744,6 +2876,24 @@ export const EXTENSION_CATEGORIES: Record<ExtensionId, CategoryMeta> = {
       {type: 'simple3d_count'},
     ],
   },
+  ai: {
+    id: 'ext_ai',
+    name: 'AI CDN',
+    color: '#6366F1',
+    isExtension: true,
+    extensionId: 'ai',
+    blocks: [
+      {type: 'ai_ask', inputs: {PROMPT: textShadow('What is a cool submarine upgrade?')}},
+      {type: 'ai_say', inputs: {PROMPT: textShadow('Hello from Mahigo AI!')}},
+      {type: 'ai_character_dialogue', inputs: {CHARACTER: textShadow('Captain Mahigo'), PROMPT: textShadow('We found a sunken treasure!')}},
+      {type: 'ai_generate_costume', inputs: {PROMPT: textShadow('glowing ocean crystal')}},
+      {type: 'ai_classify', inputs: {TEXT: textShadow('I love exploring the deep sea!')}},
+      {type: 'ai_choose', inputs: {CHOICE_A: textShadow('Attack monster'), CHOICE_B: textShadow('Swim stealthily'), CONTEXT: textShadow('low energy')}},
+      {type: 'ai_set_provider'},
+      {type: 'ai_last_response'},
+      {type: 'ai_is_busy'},
+    ],
+  },
 };
 
 export function getVisibleCategories(activeExtensions: ExtensionId[]): CategoryMeta[] {
@@ -2815,6 +2965,7 @@ export const BLOCKLY_THEME_CONFIG = {
     particles_blocks: {colourPrimary: '#0284C7', colourSecondary: '#0369A1', colourTertiary: '#075985'},
     tts_blocks: {colourPrimary: '#0369A1', colourSecondary: '#075985', colourTertiary: '#0C4A6E'},
     simple3d_blocks: {colourPrimary: '#0EA5E9', colourSecondary: '#0284C7', colourTertiary: '#0369A1'},
+    ai_blocks: {colourPrimary: '#6366F1', colourSecondary: '#4F46E5', colourTertiary: '#3730A3'},
     math_blocks: {colourPrimary: '#FFFFFF', colourSecondary: '#EFF6FF', colourTertiary: '#93C5FD'},
     text_blocks: {colourPrimary: '#FFFFFF', colourSecondary: '#EFF6FF', colourTertiary: '#93C5FD'},
   },

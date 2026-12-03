@@ -26,10 +26,9 @@ import {
 } from '../engine/themes';
 import {exportGloryBlob, exportSb3Blob, importArchiveBuffer} from '../engine/sb3-archive';
 import {MahigoScratchVm, VmPublicSnapshot} from '../engine/sb3-vm';
-import {
-  STARTER_PROJECTS,
-  createOceanDasherProject,
-} from '../engine/starter-projects';
+import {generateAiCostumeImage} from '../engine/ai-cdn';
+import {createOceanDasherProject} from '../engine/starter-projects';
+import {createTemplateProjectById} from '../engine/template-catalog';
 
 export type EditorTab = 'code' | 'costumes' | 'sounds' | 'kudwasm' | 'apis';
 export type GameShellState = 'title' | 'playing' | 'paused' | 'gameover';
@@ -54,6 +53,8 @@ export class StudioService {
   readonly activeEditorTab = signal<EditorTab>('code');
   readonly extensionsModalOpen = signal<boolean>(false);
   readonly addonsModalOpen = signal<boolean>(false);
+  readonly aiModalOpen = signal<boolean>(false);
+  readonly templatesModalOpen = signal<boolean>(false);
   readonly addons = signal<ScratchAddonsConfig>({...DEFAULT_SCRATCH_ADDONS});
 
   readonly turboMode = signal<boolean>(false);
@@ -208,8 +209,7 @@ export class StudioService {
   }
 
   loadStarterProject(id: string): void {
-    const found = STARTER_PROJECTS.find((p) => p.id === id) ?? STARTER_PROJECTS[0];
-    const proj = found.create();
+    const proj = createTemplateProjectById(id);
     this.setLoadedProject(proj);
   }
 
@@ -288,7 +288,7 @@ export class StudioService {
     this.setLoadedProject(blank);
   }
 
-  private setLoadedProject(proj: MahigoProject): void {
+  setLoadedProject(proj: MahigoProject): void {
     const mergedAddons: ScratchAddonsConfig = {
       ...DEFAULT_SCRATCH_ADDONS,
       ...(proj.addons ?? {}),
@@ -349,7 +349,7 @@ export class StudioService {
     this.refreshSnapshots();
   }
 
-  private redrawStageNow(): void {
+  redrawStageNow(): void {
     this.renderAllCanvases(1);
   }
 
@@ -470,6 +470,44 @@ export class StudioService {
     this.vm.loadProject(this.project());
     this.redrawStageNow();
     return newIndex;
+  }
+
+  async generateAiCostumeForSelected(prompt: string, style = 'pixel-art'): Promise<CostumeAsset> {
+    const res = await generateAiCostumeImage(prompt, style);
+    const costumeId = `costume-ai-${Date.now()}`;
+    const name = prompt.slice(0, 16).trim() || 'AI Costume';
+    const isSvg = res.dataUrl.startsWith('data:image/svg+xml');
+    const asset: CostumeAsset = {
+      id: costumeId,
+      name,
+      dataFormat: isSvg ? 'svg' : 'png',
+      rotationCenterX: 48,
+      rotationCenterY: 48,
+      width: 96,
+      height: 96,
+      dataUrl: res.dataUrl,
+    };
+    this.addCostumeAssetToSelectedTarget(asset);
+    return asset;
+  }
+
+  setSpriteSay(spriteId: string, text: string, durationMs = 3000): void {
+    const sprite = this.vm.getSnapshot().sprites.find((s) => s.id === spriteId);
+    if (sprite) {
+      sprite.sayText = text;
+      sprite.sayMode = 'say';
+      sprite.sayClearAtMs = durationMs > 0 ? Date.now() + durationMs : undefined;
+      this.redrawStageNow();
+      if (durationMs > 0 && this.isBrowser) {
+        setTimeout(() => {
+          if (sprite.sayText === text) {
+            sprite.sayText = '';
+            sprite.sayMode = null;
+            this.redrawStageNow();
+          }
+        }, durationMs);
+      }
+    }
   }
 
   deleteCostumeFromSelectedTarget(index: number): void {

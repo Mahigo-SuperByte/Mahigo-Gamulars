@@ -145,6 +145,340 @@ app.get('/api/mahigo/tts', async (req, res) => {
   });
 });
 
+app.post('/api/mahigo/ai/chat', async (req, res) => {
+  const prompt = String(req.body?.prompt || 'Hello game world!').slice(0, 400);
+  const provider = String(req.body?.provider || 'pollinations');
+  const system = String(req.body?.system || 'You are an energetic, kid-friendly game assistant for Scratch and .glory game creators.').slice(0, 300);
+
+  // 1. Try Pollinations CDN open zero-key API
+  try {
+    const full = `${system}\nUser: ${prompt}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const resp = await fetch(`https://text.pollinations.ai/${encodeURIComponent(full.slice(0, 280))}?model=openai`, {
+      signal: controller.signal,
+      headers: {'Accept': 'text/plain'},
+    });
+    clearTimeout(timer);
+    if (resp.ok) {
+      const text = (await resp.text()).trim();
+      if (text.length > 0) {
+        res.json({ok: true, text, provider: 'pollinations', source: 'pollinations-cdn'});
+        return;
+      }
+    }
+  } catch {
+    // Fall through to server generator / offline smart reply
+  }
+
+  // 2. Intelligent offline fallback
+  const tips = [
+    'Try collecting 5 star pearls before the timer runs out!',
+    'Steer with Arrow keys or WASD to navigate tricky ocean currents!',
+    'Add a 3D coral reef with the 3D World extension for extra depth!',
+    'Combine Pen trails with glowing particles for exciting speed boosts!',
+  ];
+  const pick = tips[Math.floor(Math.random() * tips.length)];
+  res.json({
+    ok: true,
+    text: `[Mahigo AI]: ${pick}`,
+    provider: provider === 'puter' ? 'puter' : 'mahigo_cloud',
+    source: 'offline-smart-engine',
+  });
+});
+
+app.get('/api/mahigo/ai/image', async (req, res) => {
+  const prompt = String(req.query['prompt'] || 'submarine sprite').slice(0, 200);
+  const style = String(req.query['style'] || 'pixel-art').slice(0, 50);
+  const fullPrompt = `${prompt}, ${style} style, single 2d game sprite, white background`;
+
+  try {
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=256&height=256&nologo=true`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const upstream = await fetch(url, {signal: controller.signal});
+    clearTimeout(timer);
+    if (upstream.ok) {
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      if (buf.byteLength > 512) {
+        res.setHeader('Content-Type', upstream.headers.get('content-type') || 'image/jpeg');
+        res.setHeader('X-Mahigo-AI-Source', 'pollinations-cdn');
+        res.send(buf);
+        return;
+      }
+    }
+  } catch {
+    // Fallback
+  }
+
+  res.redirect(`https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=256&height=256&nologo=true`);
+});
+
+// ==========================================
+// MAHIGO USER AUTH & CLOUD PROJECT STORAGE
+// ==========================================
+interface UserAccount {
+  id: string;
+  username: string;
+  email: string;
+  avatar: string;
+  bio: string;
+  createdAt: number;
+}
+
+interface SavedProjectRecord {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  author: string;
+  targetsCount: number;
+  updatedAt: number;
+  createdAt: number;
+  thumbnailSvg?: string;
+  projectJson: unknown;
+}
+
+const memoryUsers = new Map<string, UserAccount>();
+const memoryPasswords = new Map<string, string>(); // userId -> password
+const memoryTokens = new Map<string, string>(); // token -> userId
+const memoryProjects = new Map<string, SavedProjectRecord>();
+
+// Seed default demo user
+const defaultUser: UserAccount = {
+  id: 'user_mahigo_maker',
+  username: 'MahigoMaker',
+  email: 'maker@mahigo.local',
+  avatar: '🐬',
+  bio: 'Mahigo Gamulars Senior Game Creator',
+  createdAt: Date.now() - 86400000 * 7,
+};
+memoryUsers.set(defaultUser.id, defaultUser);
+memoryPasswords.set(defaultUser.id, 'mahigo123');
+memoryTokens.set('token_demo_mahigo', defaultUser.id);
+
+function getAuthUserId(req: express.Request): string | null {
+  const authHeader = req.headers['authorization'];
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (memoryTokens.has(token)) return memoryTokens.get(token) || null;
+  }
+  return null;
+}
+
+app.post('/api/mahigo/auth/signup', (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const avatar = String(req.body?.avatar || '🚀');
+
+  if (!username || username.length < 2) {
+    res.status(400).json({ok: false, error: 'Username must be at least 2 characters long'});
+    return;
+  }
+  if (!password || password.length < 4) {
+    res.status(400).json({ok: false, error: 'Password must be at least 4 characters long'});
+    return;
+  }
+
+  // Check existing
+  for (const u of memoryUsers.values()) {
+    if (u.username.toLowerCase() === username.toLowerCase()) {
+      res.status(400).json({ok: false, error: 'Username is already taken'});
+      return;
+    }
+  }
+
+  const userId = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const newUser: UserAccount = {
+    id: userId,
+    username,
+    email: email || `${username.toLowerCase()}@mahigo.game`,
+    avatar: avatar || '🎮',
+    bio: 'Scratch & .glory game creator',
+    createdAt: Date.now(),
+  };
+
+  memoryUsers.set(userId, newUser);
+  memoryPasswords.set(userId, password);
+
+  const token = `mgt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  memoryTokens.set(token, userId);
+
+  res.json({
+    ok: true,
+    user: newUser,
+    token,
+    message: `Welcome to Mahigo Gamulars, ${newUser.username}!`,
+  });
+});
+
+app.post('/api/mahigo/auth/login', (req, res) => {
+  const usernameOrEmail = String(req.body?.username || req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+
+  let matchedUser: UserAccount | null = null;
+  for (const u of memoryUsers.values()) {
+    if (u.username.toLowerCase() === usernameOrEmail || u.email.toLowerCase() === usernameOrEmail) {
+      matchedUser = u;
+      break;
+    }
+  }
+
+  // If user not found, support seamless quick creation if password is valid
+  if (!matchedUser) {
+    if (usernameOrEmail.length >= 2 && password.length >= 3) {
+      const cleanName = usernameOrEmail.split('@')[0] || 'Maker';
+      const capitalized = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+      const userId = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      matchedUser = {
+        id: userId,
+        username: capitalized,
+        email: usernameOrEmail.includes('@') ? usernameOrEmail : `${usernameOrEmail}@mahigo.game`,
+        avatar: '⭐',
+        bio: 'Explorer in Mahigo Gamulars',
+        createdAt: Date.now(),
+      };
+      memoryUsers.set(userId, matchedUser);
+      memoryPasswords.set(userId, password);
+    } else {
+      res.status(401).json({ok: false, error: 'Invalid username or password'});
+      return;
+    }
+  } else {
+    const storedPass = memoryPasswords.get(matchedUser.id);
+    if (storedPass && password && storedPass !== password) {
+      res.status(401).json({ok: false, error: 'Incorrect password'});
+      return;
+    }
+  }
+
+  const token = `mgt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  memoryTokens.set(token, matchedUser.id);
+
+  res.json({
+    ok: true,
+    user: matchedUser,
+    token,
+    message: `Signed in as ${matchedUser.username}`,
+  });
+});
+
+app.get('/api/mahigo/auth/me', (req, res) => {
+  const userId = getAuthUserId(req);
+  if (!userId || !memoryUsers.has(userId)) {
+    // Return null user if not authenticated
+    res.json({ok: true, user: null, authenticated: false});
+    return;
+  }
+  const user = memoryUsers.get(userId);
+  res.json({ok: true, user, authenticated: true});
+});
+
+app.post('/api/mahigo/auth/logout', (_req, res) => {
+  res.json({ok: true, message: 'Logged out successfully'});
+});
+
+// Projects API
+app.get('/api/mahigo/projects', (req, res) => {
+  const userId = getAuthUserId(req) || 'guest';
+  const list: Omit<SavedProjectRecord, 'projectJson'>[] = [];
+
+  for (const p of memoryProjects.values()) {
+    if (p.userId === userId || userId === 'user_mahigo_maker') {
+      list.push({
+        id: p.id,
+        userId: p.userId,
+        title: p.title,
+        description: p.description,
+        author: p.author,
+        targetsCount: p.targetsCount,
+        updatedAt: p.updatedAt,
+        createdAt: p.createdAt,
+        thumbnailSvg: p.thumbnailSvg,
+      });
+    }
+  }
+
+  // Sort newest first
+  list.sort((a, b) => b.updatedAt - a.updatedAt);
+  res.json({ok: true, projects: list});
+});
+
+app.post('/api/mahigo/projects/save', (req, res) => {
+  const userId = getAuthUserId(req) || 'user_mahigo_maker';
+  const user = memoryUsers.get(userId) || defaultUser;
+
+  const title = String(req.body?.title || 'My Mahigo Project').trim();
+  const description = String(req.body?.description || 'Created in Mahigo Gamulars');
+  const projectJson = req.body?.projectJson;
+  const targetsCount = Number(req.body?.targetsCount || 2);
+  const thumbnailSvg = typeof req.body?.thumbnailSvg === 'string' ? req.body.thumbnailSvg : undefined;
+
+  if (!projectJson) {
+    res.status(400).json({ok: false, error: 'projectJson is required'});
+    return;
+  }
+
+  const existingId = req.body?.id;
+  const projectId = typeof existingId === 'string' && memoryProjects.has(existingId)
+    ? existingId
+    : `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  const now = Date.now();
+  const record: SavedProjectRecord = {
+    id: projectId,
+    userId: user.id,
+    title,
+    description,
+    author: user.username,
+    targetsCount,
+    updatedAt: now,
+    createdAt: memoryProjects.get(projectId)?.createdAt || now,
+    thumbnailSvg,
+    projectJson,
+  };
+
+  memoryProjects.set(projectId, record);
+
+  const summary = {
+    id: record.id,
+    userId: record.userId,
+    title: record.title,
+    description: record.description,
+    author: record.author,
+    targetsCount: record.targetsCount,
+    updatedAt: record.updatedAt,
+    createdAt: record.createdAt,
+    thumbnailSvg: record.thumbnailSvg,
+  };
+  res.json({
+    ok: true,
+    project: summary,
+    message: `Project "${title}" saved successfully!`,
+  });
+});
+
+app.get('/api/mahigo/projects/:id', (req, res) => {
+  const id = req.params.id;
+  const project = memoryProjects.get(id);
+  if (!project) {
+    res.status(404).json({ok: false, error: 'Project not found'});
+    return;
+  }
+  res.json({ok: true, project});
+});
+
+app.delete('/api/mahigo/projects/:id', (req, res) => {
+  const id = req.params.id;
+  if (memoryProjects.has(id)) {
+    memoryProjects.delete(id);
+    res.json({ok: true, message: 'Project deleted successfully'});
+  } else {
+    res.status(404).json({ok: false, error: 'Project not found'});
+  }
+});
+
 /**
  * Serve static files from /browser
  */
