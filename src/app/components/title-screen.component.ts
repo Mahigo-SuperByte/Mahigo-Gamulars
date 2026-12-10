@@ -3,6 +3,7 @@ import {STARTER_PROJECTS} from '../engine/starter-projects';
 import {TOTAL_TEMPLATE_COUNT} from '../engine/template-catalog';
 import {AuthModalComponent} from './auth-modal.component';
 import {EsrbBadgeComponent} from './esrb-badge.component';
+import {SpriteCollectionModalComponent} from './sprite-collection-modal.component';
 import {TemplateBrowserModalComponent} from './template-browser-modal.component';
 import {AuthService} from '../services/auth.service';
 import {StudioService} from '../services/studio.service';
@@ -10,7 +11,7 @@ import {StudioService} from '../services/studio.service';
 @Component({
   selector: 'app-title-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EsrbBadgeComponent, AuthModalComponent, TemplateBrowserModalComponent],
+  imports: [EsrbBadgeComponent, AuthModalComponent, TemplateBrowserModalComponent, SpriteCollectionModalComponent],
   template: `
     <main class="min-h-screen bg-[var(--m-bg)] text-[var(--m-ink)] flex flex-col justify-between">
       <!-- Clean Top Publisher Bar -->
@@ -125,6 +126,16 @@ import {StudioService} from '../services/studio.service';
                 <span class="material-icons text-[20px]" aria-hidden="true">add_box</span>
                 <span>Blank .GLORY Project</span>
               </button>
+
+              <button
+                type="button"
+                data-testid="title-sprite-collections-btn"
+                (click)="studio.spriteCollectionModalOpen.set(true)"
+                class="inline-flex items-center gap-2 px-5 py-3 text-base font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] hover:bg-[var(--m-tint)] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <span class="material-icons text-[20px]" aria-hidden="true">auto_fix_high</span>
+                <span>Sprite Collections · Make Glory Game</span>
+              </button>
             </div>
 
             <p class="text-xs font-medium text-[var(--m-muted)]">
@@ -190,6 +201,9 @@ import {StudioService} from '../services/studio.service';
       }
       @if (studio.templatesModalOpen()) {
         <app-template-browser-modal />
+      }
+      @if (studio.spriteCollectionModalOpen()) {
+        <app-sprite-collection-modal />
       }
     </main>
   `,

@@ -124,35 +124,59 @@ import {StudioService} from '../services/studio.service';
 
       <!-- Sprites & Stage Strip -->
       <div class="p-3 space-y-2.5">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
           <span class="text-xs font-bold text-[var(--m-ink)]">Sprites &amp; Stage</span>
-          <button
-            type="button"
-            (click)="pickerOpen.set(!pickerOpen())"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--m-primary)] hover:bg-[var(--m-primary-hover)] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
-          >
-            <span class="material-icons text-[15px]" aria-hidden="true">add</span>
-            <span>Add Sprite</span>
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="open-sprite-collection-btn"
+              (click)="studio.spriteCollectionModalOpen.set(true)"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--m-border-strong)] bg-white hover:bg-[var(--m-tint)] text-[var(--m-primary-hover)] text-[11px] font-bold cursor-pointer whitespace-nowrap"
+              title="Browse 28 Sprites & Build a Custom .GLORY Game from Sprite Collections"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">auto_fix_high</span>
+              <span>Collections &amp; Game</span>
+            </button>
+            <button
+              type="button"
+              (click)="pickerOpen.set(!pickerOpen())"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--m-primary)] hover:bg-[var(--m-primary-hover)] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              <span class="material-icons text-[15px]" aria-hidden="true">add</span>
+              <span>Add Sprite</span>
+            </button>
+          </div>
         </div>
 
         @if (pickerOpen()) {
-          <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[var(--m-tint)] border border-[var(--m-border-strong)]">
-            @for (item of themedLibrary(); track item.key) {
+          <div class="p-2.5 rounded-lg bg-[var(--m-tint)] border border-[var(--m-border-strong)] space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="font-bold text-[var(--m-ink)]">Quick Add ({{ themedLibrary().length }} Sprites)</span>
               <button
                 type="button"
-                (click)="addSprite(item.key)"
-                class="flex flex-col items-center gap-1 p-2 rounded-lg bg-white hover:bg-[var(--m-tint-strong)] border border-[var(--m-border)] text-xs font-semibold text-[var(--m-ink)] cursor-pointer"
+                (click)="openFullCollectionModal()"
+                class="font-bold text-[var(--m-primary-hover)] hover:underline cursor-pointer whitespace-nowrap"
               >
-                <img
-                  [src]="item.previewUrl"
-                  [alt]="item.name"
-                  referrerpolicy="no-referrer"
-                  class="w-9 h-9 object-contain"
-                />
-                <span class="truncate w-full text-center text-[11px]">{{ item.name }}</span>
+                Open Make Glory Game &rarr;
               </button>
-            }
+            </div>
+            <div class="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-0.5">
+              @for (item of themedLibrary(); track item.key) {
+                <button
+                  type="button"
+                  (click)="addSprite(item.key, item.recommendedBehavior)"
+                  class="flex flex-col items-center gap-1 p-2 rounded-lg bg-white hover:bg-[var(--m-tint-strong)] border border-[var(--m-border)] text-xs font-semibold text-[var(--m-ink)] cursor-pointer"
+                >
+                  <img
+                    [src]="item.previewUrl"
+                    [alt]="item.name"
+                    referrerpolicy="no-referrer"
+                    class="w-9 h-9 object-contain"
+                  />
+                  <span class="truncate w-full text-center text-[11px]">{{ item.name }}</span>
+                </button>
+              }
+            </div>
           </div>
         }
 
@@ -215,6 +239,7 @@ export class SpritePanelComponent {
       return {
         key: item.key,
         name: item.name,
+        recommendedBehavior: item.recommendedBehavior,
         previewUrl,
       };
     });
@@ -245,8 +270,13 @@ export class SpritePanelComponent {
     this.studio.updateSelectedSpriteProps({rotationStyle: style});
   }
 
-  addSprite(key: string): void {
-    this.studio.addSpriteFromLibrary(key);
+  addSprite(key: string, behavior: import('../engine/sprite-assets').SpriteBehaviorPreset = 'basic'): void {
+    this.studio.addSpriteFromLibrary(key, behavior);
     this.pickerOpen.set(false);
+  }
+
+  openFullCollectionModal(): void {
+    this.pickerOpen.set(false);
+    this.studio.spriteCollectionModalOpen.set(true);
   }
 }

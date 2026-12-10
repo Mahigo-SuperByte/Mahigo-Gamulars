@@ -11,6 +11,7 @@ import {EsrbBadgeComponent} from './components/esrb-badge.component';
 import {ExtensionModalComponent} from './components/extension-modal.component';
 import {KudWasmPanelComponent} from './components/kudwasm-panel.component';
 import {PlayModeModalComponent} from './components/play-mode-modal.component';
+import {SpriteCollectionModalComponent} from './components/sprite-collection-modal.component';
 import {SpritePanelComponent} from './components/sprite-panel.component';
 import {StageCanvasComponent} from './components/stage-canvas.component';
 import {TemplateBrowserModalComponent} from './components/template-browser-modal.component';
@@ -41,6 +42,7 @@ import {EditorTab, StudioService} from './services/studio.service';
     AiModalComponent,
     AuthModalComponent,
     TemplateBrowserModalComponent,
+    SpriteCollectionModalComponent,
   ],
   template: `
     @if (studio.screenMode() === 'title') {
@@ -522,6 +524,9 @@ import {EditorTab, StudioService} from './services/studio.service';
         }
         @if (studio.templatesModalOpen()) {
           <app-template-browser-modal />
+        }
+        @if (studio.spriteCollectionModalOpen()) {
+          <app-sprite-collection-modal />
         }
       </div>
     }

@@ -955,8 +955,111 @@ onBlueFlag(() => {
   assert.equal(imported.project.addons?.codingLanguage, 'javascript');
 });
 
+test('Expanded 28-sprite library, 7 backdrops, and Sprite Collection Glory Game Builder produce playable .glory games', async () => {
+  const {
+    BUILTIN_BACKDROPS,
+    BUILTIN_SPRITE_LIBRARY,
+    SPRITE_CATEGORIES,
+  } = await import('./sprite-assets');
+  const {
+    SPRITE_COLLECTIONS,
+    buildGloryGameFromCollection,
+    buildSpriteBehaviorWorkspace,
+  } = await import('./glory-game-builder');
+  const {workspaceToPython, workspaceToWorkflowGraph} = await import('./code-workflow-bridge');
 
+  // 1. Verify expanded sprite & backdrop library counts and integrity
+  assert.equal(BUILTIN_SPRITE_LIBRARY.length, 28);
+  assert.equal(BUILTIN_BACKDROPS.length, 7);
+  assert.equal(SPRITE_CATEGORIES.length, 5);
 
+  const spriteKeys = new Set(BUILTIN_SPRITE_LIBRARY.map((s) => s.key));
+  assert.equal(spriteKeys.size, 28);
+  for (const cat of SPRITE_CATEGORIES) {
+    assert.ok(
+      BUILTIN_SPRITE_LIBRARY.some((s) => s.category === cat.id),
+      `Expected category ${cat.id} to have at least one sprite`,
+    );
+  }
+  for (const sp of BUILTIN_SPRITE_LIBRARY) {
+    assert.ok(sp.costumes.length >= 1 && sp.costumes[0].dataUrl.startsWith('data:image/svg+xml'));
+  }
 
+  const backdropIds = new Set(BUILTIN_BACKDROPS.map((b) => b.id));
+  assert.equal(backdropIds.size, 7);
 
+  // 2. Verify all 8 curated Sprite Collections reference valid sprite keys & backdrop IDs
+  assert.equal(SPRITE_COLLECTIONS.length, 8);
+  for (const pack of SPRITE_COLLECTIONS) {
+    assert.ok(spriteKeys.has(pack.heroKey), `${pack.id} heroKey invalid: ${pack.heroKey}`);
+    assert.ok(spriteKeys.has(pack.collectibleKey), `${pack.id} collectibleKey invalid: ${pack.collectibleKey}`);
+    assert.ok(spriteKeys.has(pack.enemyKey), `${pack.id} enemyKey invalid: ${pack.enemyKey}`);
+    if (pack.bonusKey) {
+      assert.ok(spriteKeys.has(pack.bonusKey), `${pack.id} bonusKey invalid: ${pack.bonusKey}`);
+    }
+    assert.ok(backdropIds.has(pack.backdropId), `${pack.id} backdropId invalid: ${pack.backdropId}`);
+  }
 
+  // 3. Build a custom Glory game from the Dungeon Quest Party pack and execute it in MahigoScratchVm
+  const dungeonPack = SPRITE_COLLECTIONS.find((c) => c.id === 'dungeon-party')!;
+  const gloryProj = buildGloryGameFromCollection({
+    title: 'Knight Dragon Trial',
+    collectionId: dungeonPack.id,
+    heroKey: 'knight',
+    collectibleKey: 'trophy',
+    enemyKey: 'dragon',
+    bonusKey: 'slime',
+    backdropId: 'bg-dungeon',
+    controlMode: 'arrows_wasd',
+    difficulty: 'arcade',
+    winScore: 50,
+    theme: 'azure',
+  });
+
+  assert.equal(gloryProj.title, 'Knight Dragon Trial');
+  assert.equal(gloryProj.targets.length, 5); // stage + hero + collectible + enemy + bonus
+  const heroTarget = gloryProj.targets.find((t) => !t.isStage && t.id === 'glory-hero')!;
+  const collectibleTarget = gloryProj.targets.find((t) => !t.isStage && t.id === 'glory-collectible')!;
+  const enemyTarget = gloryProj.targets.find((t) => !t.isStage && t.id === 'glory-enemy')!;
+  assert.ok(heroTarget && collectibleTarget && enemyTarget);
+
+  // Verify generated Hero workspace bridges cleanly to Python & Workflow graph
+  const pyCode = workspaceToPython(heroTarget.workspaceJson, heroTarget.name);
+  assert.ok(pyCode.includes('@when_blue_flag_clicked'));
+  const wfGraph = workspaceToWorkflowGraph(heroTarget.workspaceJson);
+  assert.ok(wfGraph.nodes.some((n) => n.kind === 'mahigo/blue_flag'));
+
+  // Run in VM
+  const vm = new MahigoScratchVm();
+  vm.loadProject(gloryProj);
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+
+  const initialHero = vm.getSnapshot().sprites.find((s) => s.id === 'glory-hero')!;
+  const initialX = initialHero.x;
+  vm.setKeyDown('ArrowRight', true);
+  for (let i = 0; i < 4; i++) vm.stepFrame(33);
+  vm.setKeyDown('ArrowRight', false);
+  const movedHero = vm.getSnapshot().sprites.find((s) => s.id === 'glory-hero')!;
+  assert.ok(movedHero.x > initialX, `Expected Glory hero to move right (${movedHero.x} > ${initialX})`);
+
+  // Move collectible onto hero to verify collision awards +10 score
+  const scoreBefore = Number(vm.getSnapshot().variables['score'] ?? 0);
+  vm.setSpritePosition('glory-collectible', movedHero.x, movedHero.y);
+  vm.stepFrame(33);
+  const scoreAfter = Number(vm.getSnapshot().variables['score'] ?? 0);
+  assert.ok(scoreAfter >= scoreBefore + 10, `Expected collectible collision to add +10 score (${scoreAfter} >= ${scoreBefore + 10})`);
+
+  // Move enemy onto hero to verify life deduction
+  const livesBefore = Number(vm.getSnapshot().variables['lives'] ?? 3);
+  const currentHero = vm.getSnapshot().sprites.find((s) => s.id === 'glory-hero')!;
+  vm.setSpritePosition('glory-enemy', currentHero.x, currentHero.y);
+  vm.stepFrame(33);
+  const livesAfter = Number(vm.getSnapshot().variables['lives'] ?? 3);
+  assert.equal(livesAfter, livesBefore - 1);
+
+  // 4. Verify sprite behavior workspace preset builder
+  const patrollerWs = buildSpriteBehaviorWorkspace('patrol', {targetName: 'Guard'});
+  const patrollerPy = workspaceToPython(patrollerWs, 'Guard');
+  assert.ok(patrollerPy.includes('@when_blue_flag_clicked'));
+});

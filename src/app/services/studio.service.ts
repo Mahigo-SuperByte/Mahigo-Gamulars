@@ -19,10 +19,16 @@ import {
 import {
   BUILTIN_BACKDROPS,
   BUILTIN_SPRITE_LIBRARY,
+  SpriteBehaviorPreset,
   getPresetSynthDefaults,
   makeSvgCostume,
   svgToDataUrl,
 } from '../engine/sprite-assets';
+import {
+  GloryGameBuildConfig,
+  buildGloryGameFromCollection,
+  buildSpriteBehaviorWorkspace,
+} from '../engine/glory-game-builder';
 import {
   getThemeAdjustedSynth,
   getThemeDefinition,
@@ -61,6 +67,7 @@ export class StudioService {
   readonly addonsModalOpen = signal<boolean>(false);
   readonly aiModalOpen = signal<boolean>(false);
   readonly templatesModalOpen = signal<boolean>(false);
+  readonly spriteCollectionModalOpen = signal<boolean>(false);
   readonly addons = signal<ScratchAddonsConfig>({...DEFAULT_SCRATCH_ADDONS});
 
   readonly turboMode = signal<boolean>(false);
@@ -672,10 +679,11 @@ export class StudioService {
     this.vm.syncProjectData(this.project());
   }
 
-  addSpriteFromLibrary(key: string): void {
+  addSpriteFromLibrary(key: string, behavior: SpriteBehaviorPreset = 'basic'): void {
     const template = BUILTIN_SPRITE_LIBRARY.find((s) => s.key === key) ?? BUILTIN_SPRITE_LIBRARY[0];
     const count = this.project().targets.length;
     const activeTheme = this.addons().theme ?? 'azure';
+    const existingHero = this.project().targets.find((t) => !t.isStage);
     const themedCostumes = template.costumes.map((c) => {
       if (c.dataFormat !== 'svg' || !c.rawSvg) return {...c};
       const nextSvg = recolorSvgAcrossThemes(c.rawSvg, 'azure', activeTheme);
@@ -685,45 +693,56 @@ export class StudioService {
       const synth = getThemeAdjustedSynth(getPresetSynthDefaults(s.preset), activeTheme);
       return {...s, synth, sampleCount: Math.max(1000, Math.floor(22050 * synth.durationSec))};
     });
+    const usedNames = new Set(this.project().targets.map((t) => t.name));
+    const uniqueName = usedNames.has(template.name) ? `${template.name} ${count}` : template.name;
     const newTarget: ProjectTarget = {
       id: `sprite-${Date.now()}-${count}`,
-      name: `${template.name} ${count}`,
+      name: uniqueName,
       isStage: false,
       x: Math.round((Math.random() - 0.5) * 160),
       y: Math.round((Math.random() - 0.5) * 120),
       direction: 90,
-      size: 100,
+      size: 95,
       visible: true,
       draggable: false,
-      rotationStyle: 'left-right',
+      rotationStyle: behavior === 'collectible' ? 'all around' : 'left-right',
       currentCostume: 0,
       costumes: themedCostumes,
       sounds: themedSounds,
       volume: 100,
       layerOrder: count,
-      workspaceJson: {
-        blocks: {
-          languageVersion: 0,
-          blocks: [
-            {
-              type: 'event_whenflagclicked',
-              x: 28,
-              y: 28,
-              next: {
-                block: {
-                  type: 'motion_movesteps',
-                  inputs: {STEPS: {shadow: {type: 'math_number', fields: {NUM: 10}}}},
-                },
-              },
-            },
-          ],
-        },
-      },
+      workspaceJson: buildSpriteBehaviorWorkspace(behavior, {
+        heroName: existingHero?.name ?? uniqueName,
+      }),
     };
     this.project.update((p) => ({...p, targets: [...p.targets, newTarget]}));
     this.selectedTargetId.set(newTarget.id);
     this.vm.loadProject(this.project());
     this.workspaceSyncToken.update((v) => v + 1);
+    this.redrawStageNow();
+    this.showNotice(`Added sprite "${uniqueName}" to Stage`);
+  }
+
+  buildAndLoadGloryGame(config: GloryGameBuildConfig, openPlayMode = false): void {
+    const activeTheme = this.addons().theme ?? 'azure';
+    const built = buildGloryGameFromCollection({
+      ...config,
+      theme: activeTheme,
+    });
+    const projectWithAddons: MahigoProject = {
+      ...built,
+      addons: {...this.addons()},
+    };
+    this.spriteCollectionModalOpen.set(false);
+    this.templatesModalOpen.set(false);
+    this.screenMode.set('studio');
+    this.activeEditorTab.set('code');
+    this.setLoadedProject(projectWithAddons);
+    this.syncBodyState();
+    this.showNotice(`Created "${projectWithAddons.title}" (.glory game ready!)`);
+    if (openPlayMode) {
+      this.openPlayMode();
+    }
   }
 
   deleteSprite(id: string): void {
