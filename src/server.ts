@@ -5,14 +5,20 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+app.set('trust proxy', true);
 const angularApp = new AngularNodeAppEngine();
 
 app.use(express.json({limit: '2mb'}));
+
+app.get('/healthz', (_req, res) => {
+  res.status(200).json({ok: true});
+});
 
 // Mahigo Gamulars Built-in Game APIs for Scratch API & Custom API Integrated Blocks
 const triviaBank = [
@@ -502,14 +508,22 @@ app.use((req, res, next) => {
     .catch(next);
 });
 
-if (isMainModule(import.meta.url) || process.env['pm_id']) {
-  const port = process.env['PORT'] || 4000;
-  app.listen(port, (error) => {
+const isDirectServerRun =
+  isMainModule(import.meta.url) ||
+  Boolean(process.env['pm_id']) ||
+  (Boolean(process.argv[1]) &&
+    import.meta.url.startsWith('file:') &&
+    resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)));
+
+if (isDirectServerRun) {
+  const rawPort = Number(process.env['PORT']);
+  const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 3000;
+  app.listen(port, '0.0.0.0', (error?: Error) => {
     if (error) {
       throw error;
     }
 
-    console.log(`Node Express server listening on http://localhost:${port}`);
+    console.log(`Node Express server listening on http://0.0.0.0:${port}`);
   });
 }
 
