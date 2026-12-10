@@ -392,7 +392,7 @@ const FLAGSHIP_ENTRIES: TemplateCatalogEntry[] = [
     title: 'Pen Spiral Lab',
     category: 'pen_art',
     categoryLabel: 'Pen & Art Studio',
-    description: 'Watch Cobalt Bot sketch a crisp blue kaleidoscope spiral using Pen and KudWasm!',
+    description: 'Steer Cobalt Bot with Arrow keys or Mouse-down draw, press Space to burst colors, or click Bot to reset!',
     extensions: ['pen', 'text_engine', 'particles'],
     theme: 'azure',
     difficulty: 'Beginner',
@@ -406,7 +406,7 @@ const FLAGSHIP_ENTRIES: TemplateCatalogEntry[] = [
     title: 'API & Voice Quiz',
     category: 'quiz',
     categoryLabel: 'Quiz & Education',
-    description: 'Fetches live questions from Mahigo Trivia API, renders Text Engine dialog boxes, and responds to voice!',
+    description: 'Fetches live questions from Mahigo Trivia API — press Space or click Bot to answer and score points!',
     extensions: ['api', 'speech', 'text_engine', 'network'],
     theme: 'azure',
     difficulty: 'Intermediate',
@@ -420,7 +420,7 @@ const FLAGSHIP_ENTRIES: TemplateCatalogEntry[] = [
     title: 'KudWasm Gravity',
     category: 'physics',
     categoryLabel: 'Physics & Gravity',
-    description: 'Bouncing Azure Orb powered by Physics Gravity, Particle FX, and live KudWasm WebAssembly memory writes.',
+    description: 'Steer the Bouncing Azure Orb with Arrow keys, press Space to boost-jump, or click Orb for live KudWasm gravity physics!',
     extensions: ['physics', 'particles', 'camera', 'text_engine'],
     theme: 'azure',
     difficulty: 'Intermediate',
@@ -515,19 +515,20 @@ function cloneSpriteAsset(key: string) {
 function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
   heroBlocks: Record<string, unknown>[];
   partnerBlocks: Record<string, unknown>[];
-  varName: string;
+  variables: {id: string; name: string; value: string | number; visible: boolean}[];
 } {
   const idx = entry.index;
-  const speed = 2 + (idx % 5);
+  const speed = 4 + (idx % 4);
   const turnDeg = 12 + (idx % 30);
-  const upperTitle = entry.title.toUpperCase().slice(0, 22);
+  const upperTitle = entry.title.toUpperCase().slice(0, 18);
+  const heroSprite = cloneSpriteAsset(entry.spriteKey);
 
   switch (entry.category) {
     case 'simple3d': {
       const shapes = ['house', 'tree', 'box', 'pyramid', 'cone', 'donut', 'ball'];
       const shape = shapes[idx % shapes.length];
       return {
-        varName: 'objects3D',
+        variables: [{id: 'var_objects3D', name: 'objects3D', value: 0, visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -551,21 +552,81 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                             inputs: {NAME: txt('pine'), X: num(-55), Y: num(0), Z: num(25)},
                             next: {
                               block: {
-                                type: 'text_engine_draw',
-                                inputs: {TEXT: txt(upperTitle), X: num(0), Y: num(150)},
+                                type: 'data_setvariableto',
+                                fields: {VARIABLE: 'objects3D'},
+                                inputs: {VALUE: {block: {type: 'simple3d_count'}}},
                                 next: {
                                   block: {
-                                    type: 'control_forever',
-                                    inputs: {
-                                      SUBSTACK: {
-                                        block: {
-                                          type: 'simple3d_spin_thing',
-                                          inputs: {NAME: txt('center'), ANGLE: num(4 + (idx % 4))},
-                                          next: {
+                                    type: 'text_engine_draw',
+                                    inputs: {TEXT: txt(`${upperTitle} · ARROWS + SPACE`), X: num(0), Y: num(-155)},
+                                    next: {
+                                      block: {
+                                        type: 'control_forever',
+                                        inputs: {
+                                          SUBSTACK: {
                                             block: {
-                                              type: 'data_setvariableto',
-                                              fields: {VARIABLE: 'objects3D'},
-                                              inputs: {VALUE: {block: {type: 'simple3d_count'}}},
+                                              type: 'simple3d_spin_thing',
+                                              inputs: {NAME: txt('center'), ANGLE: num(3 + (idx % 3))},
+                                              next: {
+                                                block: {
+                                                  type: 'control_if',
+                                                  inputs: {
+                                                    CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                                    SUBSTACK: {
+                                                      block: {
+                                                        type: 'simple3d_move_thing',
+                                                        inputs: {NAME: txt('center'), DX: num(5), DY: num(0), DZ: num(0)},
+                                                        next: {block: {type: 'motion_changexby', inputs: {DX: num(4)}}},
+                                                      },
+                                                    },
+                                                  },
+                                                  next: {
+                                                    block: {
+                                                      type: 'control_if',
+                                                      inputs: {
+                                                        CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                                        SUBSTACK: {
+                                                          block: {
+                                                            type: 'simple3d_move_thing',
+                                                            inputs: {NAME: txt('center'), DX: num(-5), DY: num(0), DZ: num(0)},
+                                                            next: {block: {type: 'motion_changexby', inputs: {DX: num(-4)}}},
+                                                          },
+                                                        },
+                                                      },
+                                                      next: {
+                                                        block: {
+                                                          type: 'control_if',
+                                                          inputs: {
+                                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                                            SUBSTACK: {
+                                                              block: {
+                                                                type: 'simple3d_move_thing',
+                                                                inputs: {NAME: txt('center'), DX: num(0), DY: num(5), DZ: num(0)},
+                                                                next: {block: {type: 'motion_changeyby', inputs: {DY: num(4)}}},
+                                                              },
+                                                            },
+                                                          },
+                                                          next: {
+                                                            block: {
+                                                              type: 'control_if',
+                                                              inputs: {
+                                                                CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'down arrow'}}},
+                                                                SUBSTACK: {
+                                                                  block: {
+                                                                    type: 'simple3d_move_thing',
+                                                                    inputs: {NAME: txt('center'), DX: num(0), DY: num(-5), DZ: num(0)},
+                                                                    next: {block: {type: 'motion_changeyby', inputs: {DY: num(-4)}}},
+                                                                  },
+                                                                },
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                      },
+                                                    },
+                                                  },
+                                                },
+                                              },
                                             },
                                           },
                                         },
@@ -584,16 +645,73 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'simple3d_add_thing',
+                fields: {SHAPE: 'pyramid'},
+                inputs: {
+                  NAME: {block: {type: 'operator_join', inputs: {STRING1: txt('tower'), STRING2: {block: {type: 'simple3d_count'}}}}},
+                  X: {block: {type: 'operator_random', inputs: {FROM: num(-80), TO: num(80)}}},
+                  Y: num(0),
+                  Z: {block: {type: 'operator_random', inputs: {FROM: num(-35), TO: num(35)}}},
+                },
+                next: {
+                  block: {
+                    type: 'data_setvariableto',
+                    fields: {VARIABLE: 'objects3D'},
+                    inputs: {VALUE: {block: {type: 'simple3d_count'}}},
+                    next: {
+                      block: {
+                        type: 'sound_play',
+                        fields: {SOUND_MENU: 'pop'},
+                        next: {
+                          block: {
+                            type: 'particles_burst',
+                            fields: {COLOR: '#38BDF8'},
+                            inputs: {COUNT: num(8)},
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 350,
+            next: {
+              block: {
+                type: 'simple3d_spin_thing',
+                inputs: {NAME: txt('center'), ANGLE: num(45)},
+                next: {
+                  block: {
+                    type: 'looks_sayforsecs',
+                    inputs: {MESSAGE: txt('Arrows move 3D · Space adds 3D!'), SECS: num(2)},
+                  },
+                },
+              },
+            },
+          },
         ],
         partnerBlocks: [
           {
-            type: 'event_whenflagclicked',
+            type: 'event_whenthisspriteclicked',
             x: 24,
             y: 24,
             next: {
               block: {
-                type: 'motion_gotoxy',
-                inputs: {X: num(140), Y: num(-110)},
+                type: 'simple3d_paint_thing',
+                fields: {COLOR: '#F59E0B'},
+                inputs: {NAME: txt('center')},
+                next: {block: {type: 'sound_play', fields: {SOUND_MENU: 'coin'}}},
               },
             },
           },
@@ -603,7 +721,7 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
 
     case 'pen_art':
       return {
-        varName: 'steps',
+        variables: [{id: 'var_strokes', name: 'strokes', value: 4, visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -626,16 +744,16 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                             next: {
                               block: {
                                 type: 'text_engine_draw',
-                                inputs: {TEXT: txt(upperTitle), X: num(0), Y: num(150)},
+                                inputs: {TEXT: txt(`${upperTitle} · MOUSE/ARROWS + SPACE`), X: num(0), Y: num(-155)},
                                 next: {
                                   block: {
                                     type: 'control_repeat',
                                     inputs: {
-                                      TIMES: num(36 + (idx % 24)),
+                                      TIMES: num(18 + (idx % 12)),
                                       SUBSTACK: {
                                         block: {
                                           type: 'motion_movesteps',
-                                          inputs: {STEPS: {block: {type: 'data_variable', fields: {VARIABLE: 'steps'}}}},
+                                          inputs: {STEPS: {block: {type: 'data_variable', fields: {VARIABLE: 'strokes'}}}},
                                           next: {
                                             block: {
                                               type: 'motion_turnright',
@@ -643,8 +761,66 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                                               next: {
                                                 block: {
                                                   type: 'data_changevariableby',
-                                                  fields: {VARIABLE: 'steps'},
-                                                  inputs: {VALUE: num(2)},
+                                                  fields: {VARIABLE: 'strokes'},
+                                                  inputs: {VALUE: num(1)},
+                                                },
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                    next: {
+                                      block: {
+                                        type: 'control_forever',
+                                        inputs: {
+                                          SUBSTACK: {
+                                            block: {
+                                              type: 'control_if',
+                                              inputs: {
+                                                CONDITION: {block: {type: 'sensing_mousedown'}},
+                                                SUBSTACK: {
+                                                  block: {
+                                                    type: 'motion_goto',
+                                                    fields: {TO: '_mouse_'},
+                                                    next: {block: {type: 'data_changevariableby', fields: {VARIABLE: 'strokes'}, inputs: {VALUE: num(1)}}},
+                                                  },
+                                                },
+                                              },
+                                              next: {
+                                                block: {
+                                                  type: 'control_if',
+                                                  inputs: {
+                                                    CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                                    SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(6)}}},
+                                                  },
+                                                  next: {
+                                                    block: {
+                                                      type: 'control_if',
+                                                      inputs: {
+                                                        CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'down arrow'}}},
+                                                        SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(-6)}}},
+                                                      },
+                                                      next: {
+                                                        block: {
+                                                          type: 'control_if',
+                                                          inputs: {
+                                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                                            SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(6)}}},
+                                                          },
+                                                          next: {
+                                                            block: {
+                                                              type: 'control_if',
+                                                              inputs: {
+                                                                CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                                                SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(-6)}}},
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                      },
+                                                    },
+                                                  },
                                                 },
                                               },
                                             },
@@ -665,13 +841,42 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'pen_stamp',
+                next: {
+                  block: {
+                    type: 'pen_drawCircle',
+                    inputs: {RADIUS: num(22)},
+                    next: {block: {type: 'sound_play', fields: {SOUND_MENU: 'pop'}}},
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 220,
+            next: {
+              block: {
+                type: 'pen_clear',
+                next: {block: {type: 'looks_sayforsecs', inputs: {MESSAGE: txt('Hold mouse or Arrows to draw!'), SECS: num(2)}}},
+              },
+            },
+          },
         ],
         partnerBlocks: [],
       };
 
     case 'physics':
       return {
-        varName: 'bounces',
+        variables: [{id: 'var_bounces', name: 'bounces', value: 0, visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -691,27 +896,60 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                         inputs: {VX: num(3 + (idx % 3)), VY: num(2)},
                         next: {
                           block: {
-                            type: 'control_forever',
-                            inputs: {
-                              SUBSTACK: {
-                                block: {
-                                  type: 'physics_step_bounce',
-                                  inputs: {REST: num(0.86)},
-                                  next: {
+                            type: 'text_engine_draw',
+                            inputs: {TEXT: txt(`${upperTitle} · ARROWS + SPACE JUMP`), X: num(0), Y: num(-155)},
+                            next: {
+                              block: {
+                                type: 'control_forever',
+                                inputs: {
+                                  SUBSTACK: {
                                     block: {
-                                      type: 'control_if',
-                                      inputs: {
-                                        CONDITION: {block: {type: 'physics_on_floor'}},
-                                        SUBSTACK: {
-                                          block: {
-                                            type: 'data_changevariableby',
-                                            fields: {VARIABLE: 'bounces'},
-                                            inputs: {VALUE: num(1)},
-                                            next: {
-                                              block: {
-                                                type: 'particles_burst',
-                                                fields: {COLOR: '#2563EB'},
-                                                inputs: {COUNT: num(8)},
+                                      type: 'physics_step_bounce',
+                                      inputs: {REST: num(0.86)},
+                                      next: {
+                                        block: {
+                                          type: 'control_if',
+                                          inputs: {
+                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                            SUBSTACK: {block: {type: 'physics_impulse', inputs: {IX: num(0.8), IY: num(0)}}},
+                                          },
+                                          next: {
+                                            block: {
+                                              type: 'control_if',
+                                              inputs: {
+                                                CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                                SUBSTACK: {block: {type: 'physics_impulse', inputs: {IX: num(-0.8), IY: num(0)}}},
+                                              },
+                                              next: {
+                                                block: {
+                                                  type: 'control_if',
+                                                  inputs: {
+                                                    CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                                    SUBSTACK: {block: {type: 'physics_impulse', inputs: {IX: num(0), IY: num(1.4)}}},
+                                                  },
+                                                  next: {
+                                                    block: {
+                                                      type: 'control_if',
+                                                      inputs: {
+                                                        CONDITION: {block: {type: 'physics_on_floor'}},
+                                                        SUBSTACK: {
+                                                          block: {
+                                                            type: 'data_changevariableby',
+                                                            fields: {VARIABLE: 'bounces'},
+                                                            inputs: {VALUE: num(1)},
+                                                            next: {
+                                                              block: {
+                                                                type: 'particles_burst',
+                                                                fields: {COLOR: '#2563EB'},
+                                                                inputs: {COUNT: num(6)},
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                      },
+                                                    },
+                                                  },
+                                                },
                                               },
                                             },
                                           },
@@ -731,15 +969,88 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'physics_impulse',
+                inputs: {IX: num(0), IY: num(12)},
+                next: {
+                  block: {
+                    type: 'sound_play',
+                    fields: {SOUND_MENU: 'jump'},
+                    next: {block: {type: 'particles_burst', fields: {COLOR: '#38BDF8'}, inputs: {COUNT: num(10)}}},
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 220,
+            next: {
+              block: {
+                type: 'physics_impulse',
+                inputs: {IX: num(0), IY: num(12)},
+                next: {block: {type: 'sound_play', fields: {SOUND_MENU: 'pop'}}},
+              },
+            },
+          },
         ],
-        partnerBlocks: [],
+        partnerBlocks: [
+          {
+            type: 'event_whenflagclicked',
+            x: 24,
+            y: 24,
+            next: {
+              block: {
+                type: 'control_forever',
+                inputs: {
+                  SUBSTACK: {
+                    block: {
+                      type: 'control_if',
+                      inputs: {
+                        CONDITION: {block: {type: 'sensing_touchingobject', fields: {TOUCHINGOBJECTMENU: heroSprite.name}}},
+                        SUBSTACK: {
+                          block: {
+                            type: 'sound_play',
+                            fields: {SOUND_MENU: 'coin'},
+                            next: {
+                              block: {
+                                type: 'data_changevariableby',
+                                fields: {VARIABLE: 'bounces'},
+                                inputs: {VALUE: num(5)},
+                                next: {
+                                  block: {
+                                    type: 'particles_popup',
+                                    fields: {COLOR: '#1D4ED8'},
+                                    inputs: {TEXT: txt('+5')},
+                                    next: {block: {type: 'motion_goto', fields: {TO: '_random_'}}},
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
       };
 
     case 'tts_stories': {
       const engines = ['webspeech', 'google', 'bing'];
       const eng = engines[idx % engines.length];
       return {
-        varName: 'chapter',
+        variables: [{id: 'var_chapter', name: 'chapter', value: 1, visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -758,7 +1069,7 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                       block: {
                         type: 'text_engine_box',
                         inputs: {
-                          TEXT: txt(`Welcome to ${entry.title}!`),
+                          TEXT: txt(`${entry.title} · SPACE OR CLICK FOR NEXT PAGE`),
                           X: num(0),
                           Y: num(-110),
                           WIDTH: num(420),
@@ -767,11 +1078,30 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                           block: {
                             type: 'tts_speak',
                             fields: {ENGINE: eng},
-                            inputs: {TEXT: txt(`Hello explorer! Welcome to ${entry.title}.`)},
+                            inputs: {TEXT: txt(`Hello explorer! Press Space or click me for ${entry.title}.`)},
                             next: {
                               block: {
-                                type: 'looks_sayforsecs',
-                                inputs: {MESSAGE: txt(`Story ${entry.title} ready!`), SECS: num(2.5)},
+                                type: 'control_forever',
+                                inputs: {
+                                  SUBSTACK: {
+                                    block: {
+                                      type: 'control_if',
+                                      inputs: {
+                                        CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                        SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(5)}}},
+                                      },
+                                      next: {
+                                        block: {
+                                          type: 'control_if',
+                                          inputs: {
+                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                            SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(-5)}}},
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
                               },
                             },
                           },
@@ -783,16 +1113,74 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'chapter'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'looks_nextcostume',
+                    next: {
+                      block: {
+                        type: 'text_engine_box',
+                        inputs: {
+                          TEXT: {block: {type: 'operator_join', inputs: {STRING1: txt('Chapter '), STRING2: {block: {type: 'data_variable', fields: {VARIABLE: 'chapter'}}}}}},
+                          X: num(0),
+                          Y: num(-110),
+                          WIDTH: num(420),
+                        },
+                        next: {
+                          block: {
+                            type: 'tts_speak',
+                            fields: {ENGINE: eng},
+                            inputs: {TEXT: {block: {type: 'operator_join', inputs: {STRING1: txt('Chapter '), STRING2: {block: {type: 'data_variable', fields: {VARIABLE: 'chapter'}}}}}}},
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 260,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'chapter'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'tts_speak',
+                    fields: {ENGINE: eng},
+                    inputs: {TEXT: txt(`Next page of ${entry.title}!`)},
+                    next: {block: {type: 'looks_sayforsecs', inputs: {MESSAGE: txt('Story page spoken aloud!'), SECS: num(2)}}},
+                  },
+                },
+              },
+            },
+          },
         ],
         partnerBlocks: [
           {
-            type: 'event_whenflagclicked',
+            type: 'event_whenthisspriteclicked',
             x: 24,
             y: 24,
             next: {
               block: {
-                type: 'motion_gotoxy',
-                inputs: {X: num(110), Y: num(10)},
+                type: 'tts_speak',
+                fields: {ENGINE: eng},
+                inputs: {TEXT: txt(`Let us explore ${entry.title} together!`)},
+                next: {block: {type: 'looks_sayforsecs', inputs: {MESSAGE: txt('Press Space for next chapter!'), SECS: num(2)}}},
               },
             },
           },
@@ -802,7 +1190,7 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
 
     case 'ai_npcs':
       return {
-        varName: 'mood',
+        variables: [{id: 'var_mood', name: 'mood', value: 'ready', visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -814,32 +1202,51 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                 fields: {PROVIDER: 'pollinations'},
                 next: {
                   block: {
-                    type: 'data_setvariableto',
-                    fields: {VARIABLE: 'mood'},
+                    type: 'text_engine_box',
                     inputs: {
-                      VALUE: {
-                        block: {
-                          type: 'ai_classify',
-                          inputs: {TEXT: txt(`Excited to explore ${entry.title}!`)},
-                        },
-                      },
+                      TEXT: txt(`${entry.title} · SPACE OR CLICK TO CHAT!`),
+                      X: num(0),
+                      Y: num(-110),
+                      WIDTH: num(420),
                     },
                     next: {
                       block: {
-                        type: 'text_engine_box',
+                        type: 'control_forever',
                         inputs: {
-                          TEXT: txt(`${entry.title} AI Companion Ready!`),
-                          X: num(0),
-                          Y: num(-110),
-                          WIDTH: num(410),
-                        },
-                        next: {
-                          block: {
-                            type: 'ai_character_dialogue',
-                            fields: {MOOD: 'friendly'},
-                            inputs: {
-                              CHARACTER: txt('Guide Bot'),
-                              PROMPT: txt(`Give a fun 1-sentence quest for ${entry.title}`),
+                          SUBSTACK: {
+                            block: {
+                              type: 'control_if',
+                              inputs: {
+                                CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(5)}}},
+                              },
+                              next: {
+                                block: {
+                                  type: 'control_if',
+                                  inputs: {
+                                    CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                    SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(-5)}}},
+                                  },
+                                  next: {
+                                    block: {
+                                      type: 'control_if',
+                                      inputs: {
+                                        CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                        SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(5)}}},
+                                      },
+                                      next: {
+                                        block: {
+                                          type: 'control_if',
+                                          inputs: {
+                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'down arrow'}}},
+                                            SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(-5)}}},
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
                             },
                           },
                         },
@@ -850,13 +1257,77 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'sensing_askandwait',
+                inputs: {QUESTION: txt(`Ask ${entry.title} Guide anything!`)},
+                next: {
+                  block: {
+                    type: 'data_setvariableto',
+                    fields: {VARIABLE: 'mood'},
+                    inputs: {VALUE: {block: {type: 'ai_classify', inputs: {TEXT: {block: {type: 'sensing_answer'}}}}}},
+                    next: {
+                      block: {
+                        type: 'ai_character_dialogue',
+                        fields: {MOOD: 'happy'},
+                        inputs: {
+                          CHARACTER: txt('Guide Bot'),
+                          PROMPT: {block: {type: 'sensing_answer'}},
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 260,
+            next: {
+              block: {
+                type: 'sensing_askandwait',
+                inputs: {QUESTION: txt('What quest should we try?')},
+                next: {
+                  block: {
+                    type: 'ai_character_dialogue',
+                    fields: {MOOD: 'heroic'},
+                    inputs: {CHARACTER: txt('Guide Bot'), PROMPT: {block: {type: 'sensing_answer'}}},
+                  },
+                },
+              },
+            },
+          },
         ],
-        partnerBlocks: [],
+        partnerBlocks: [
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 24,
+            y: 24,
+            next: {
+              block: {
+                type: 'particles_burst',
+                fields: {COLOR: '#6366F1'},
+                inputs: {COUNT: num(8)},
+                next: {block: {type: 'looks_sayforsecs', inputs: {MESSAGE: txt('Press Space to talk with AI!'), SECS: num(2)}}},
+              },
+            },
+          },
+        ],
       };
 
     case 'kudwasm':
       return {
-        varName: 'wasmResult',
+        variables: [
+          {id: 'var_inputN', name: 'inputN', value: 6 + (idx % 7), visible: true},
+          {id: 'var_wasmResult', name: 'wasmResult', value: 0, visible: true},
+        ],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -878,21 +1349,18 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                             block: {
                               type: 'kudwasm_call',
                               fields: {FN: idx % 2 === 0 ? 'fib' : 'mul'},
-                              inputs: {A: num(6 + (idx % 7)), B: num(3 + (idx % 5))},
+                              inputs: {A: {block: {type: 'data_variable', fields: {VARIABLE: 'inputN'}}}, B: num(3 + (idx % 5))},
                             },
                           },
                         },
                         next: {
                           block: {
                             type: 'kudwasm_mem_write',
-                            inputs: {
-                              ADDR: num(0),
-                              VAL: {block: {type: 'data_variable', fields: {VARIABLE: 'wasmResult'}}},
-                            },
+                            inputs: {ADDR: num(0), VAL: {block: {type: 'data_variable', fields: {VARIABLE: 'wasmResult'}}}},
                             next: {
                               block: {
                                 type: 'text_engine_draw',
-                                inputs: {TEXT: txt(upperTitle), X: num(0), Y: num(145)},
+                                inputs: {TEXT: txt(`${upperTitle} · UP/DOWN/SPACE: WASM`), X: num(0), Y: num(-155)},
                               },
                             },
                           },
@@ -904,13 +1372,105 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'up arrow'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'inputN'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'data_setvariableto',
+                    fields: {VARIABLE: 'wasmResult'},
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: 'kudwasm_call',
+                          fields: {FN: idx % 2 === 0 ? 'fib' : 'mul'},
+                          inputs: {A: {block: {type: 'data_variable', fields: {VARIABLE: 'inputN'}}}, B: num(3 + (idx % 5))},
+                        },
+                      },
+                    },
+                    next: {
+                      block: {
+                        type: 'kudwasm_mem_write',
+                        inputs: {ADDR: num(0), VAL: {block: {type: 'data_variable', fields: {VARIABLE: 'wasmResult'}}}},
+                        next: {block: {type: 'sound_play', fields: {SOUND_MENU: 'pop'}}},
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 220,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'inputN'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'data_setvariableto',
+                    fields: {VARIABLE: 'wasmResult'},
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: 'kudwasm_call',
+                          fields: {FN: 'add'},
+                          inputs: {A: {block: {type: 'data_variable', fields: {VARIABLE: 'inputN'}}}, B: num(10)},
+                        },
+                      },
+                    },
+                    next: {block: {type: 'particles_burst', fields: {COLOR: '#2563EB'}, inputs: {COUNT: num(8)}}},
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 410,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'inputN'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'data_setvariableto',
+                    fields: {VARIABLE: 'wasmResult'},
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: 'kudwasm_call',
+                          fields: {FN: 'mul'},
+                          inputs: {A: {block: {type: 'data_variable', fields: {VARIABLE: 'inputN'}}}, B: num(4)},
+                        },
+                      },
+                    },
+                    next: {block: {type: 'sound_play', fields: {SOUND_MENU: 'coin'}}},
+                  },
+                },
+              },
+            },
+          },
         ],
         partnerBlocks: [],
       };
 
     case 'music':
       return {
-        varName: 'beats',
+        variables: [{id: 'var_beats', name: 'beats', value: 0, visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -919,34 +1479,205 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
             next: {
               block: {
                 type: 'text_engine_draw',
-                inputs: {TEXT: txt(upperTitle), X: num(0), Y: num(145)},
+                inputs: {TEXT: txt(`${upperTitle} · KEYS: SPACE / ARROWS / CLICK!`), X: num(0), Y: num(-155)},
                 next: {
                   block: {
-                    type: 'control_repeat',
-                    inputs: {
-                      TIMES: num(8),
-                      SUBSTACK: {
-                        block: {
-                          type: 'sound_playnote',
-                          inputs: {NOTE: num(55 + (idx % 12)), BEATS: num(0.25)},
-                          next: {
-                            block: {
-                              type: 'data_changevariableby',
-                              fields: {VARIABLE: 'beats'},
-                              inputs: {VALUE: num(1)},
-                              next: {
-                                block: {
-                                  type: 'particles_burst',
-                                  fields: {COLOR: '#2563EB'},
-                                  inputs: {COUNT: num(6)},
-                                  next: {
-                                    block: {
-                                      type: 'motion_turnright',
-                                      inputs: {DEGREES: num(15)},
-                                      next: {
+                    type: 'data_changevariableby',
+                    fields: {VARIABLE: 'beats'},
+                    inputs: {VALUE: num(1)},
+                    next: {
+                      block: {
+                        type: 'sound_playnote',
+                        inputs: {NOTE: num(60 + (idx % 8)), BEATS: num(0.25)},
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 360,
+            y: 24,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'beats'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'particles_burst',
+                    fields: {COLOR: '#2563EB'},
+                    inputs: {COUNT: num(8)},
+                    next: {
+                      block: {
+                        type: 'sound_playdrum',
+                        fields: {DRUM: 'kick'},
+                        inputs: {BEATS: num(0.25)},
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'up arrow'},
+            x: 360,
+            y: 180,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'beats'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'sound_playnote',
+                    inputs: {NOTE: num(64 + (idx % 5)), BEATS: num(0.25)},
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'right arrow'},
+            x: 360,
+            y: 330,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'beats'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'sound_playdrum',
+                    fields: {DRUM: 'snare'},
+                    inputs: {BEATS: num(0.25)},
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 24,
+            y: 200,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'beats'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'motion_turnright',
+                    inputs: {DEGREES: num(20)},
+                    next: {
+                      block: {
+                        type: 'sound_play',
+                        fields: {SOUND_MENU: 'coin'},
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+        partnerBlocks: [
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 24,
+            y: 24,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'beats'},
+                inputs: {VALUE: num(1)},
+                next: {
+                  block: {
+                    type: 'sound_playdrum',
+                    fields: {DRUM: 'clap'},
+                    inputs: {BEATS: num(0.25)},
+                  },
+                },
+              },
+            },
+          },
+        ],
+      };
+
+    case 'quiz':
+      return {
+        variables: [
+          {id: 'var_score', name: 'score', value: 0, visible: true},
+          {id: 'var_question', name: 'question', value: 'Click Run or Space!', visible: true},
+          {id: 'var_answer', name: 'correctAnswer', value: '', visible: false},
+        ],
+        heroBlocks: [
+          {
+            type: 'event_whenflagclicked',
+            x: 24,
+            y: 24,
+            next: {
+              block: {
+                type: 'api_http_get',
+                inputs: {URL: txt('/api/mahigo/trivia')},
+                next: {
+                  block: {
+                    type: 'data_setvariableto',
+                    fields: {VARIABLE: 'question'},
+                    inputs: {VALUE: {block: {type: 'api_json_path', inputs: {PATH: txt('question'), JSON: {block: {type: 'api_last_response'}}}}}},
+                    next: {
+                      block: {
+                        type: 'data_setvariableto',
+                        fields: {VARIABLE: 'correctAnswer'},
+                        inputs: {VALUE: {block: {type: 'api_json_path', inputs: {PATH: txt('answer'), JSON: {block: {type: 'api_last_response'}}}}}},
+                        next: {
+                          block: {
+                            type: 'text_engine_box',
+                            inputs: {TEXT: {block: {type: 'data_variable', fields: {VARIABLE: 'question'}}}, X: num(0), Y: num(-110), WIDTH: num(420)},
+                            next: {
+                              block: {
+                                type: 'sensing_askandwait',
+                                inputs: {QUESTION: txt('Type your answer below!')},
+                                next: {
+                                  block: {
+                                    type: 'control_if_else',
+                                    inputs: {
+                                      CONDITION: {
                                         block: {
-                                          type: 'control_wait',
-                                          inputs: {DURATION: num(0.25)},
+                                          type: 'operator_contains',
+                                          inputs: {
+                                            STRING1: {block: {type: 'sensing_answer'}},
+                                            STRING2: {block: {type: 'data_variable', fields: {VARIABLE: 'correctAnswer'}}},
+                                          },
+                                        },
+                                      },
+                                      SUBSTACK: {
+                                        block: {
+                                          type: 'sound_play',
+                                          fields: {SOUND_MENU: 'victory'},
+                                          next: {
+                                            block: {
+                                              type: 'data_changevariableby',
+                                              fields: {VARIABLE: 'score'},
+                                              inputs: {VALUE: num(10)},
+                                              next: {block: {type: 'looks_sayforsecs', inputs: {MESSAGE: txt('Correct! +10 Points!'), SECS: num(2)}}},
+                                            },
+                                          },
+                                        },
+                                      },
+                                      SUBSTACK2: {
+                                        block: {
+                                          type: 'looks_sayforsecs',
+                                          inputs: {
+                                            MESSAGE: {block: {type: 'operator_join', inputs: {STRING1: txt('Answer: '), STRING2: {block: {type: 'data_variable', fields: {VARIABLE: 'correctAnswer'}}}}}},
+                                            SECS: num(2.5),
+                                          },
                                         },
                                       },
                                     },
@@ -963,17 +1694,10 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
-        ],
-        partnerBlocks: [],
-      };
-
-    case 'quiz':
-      return {
-        varName: 'question',
-        heroBlocks: [
           {
-            type: 'event_whenflagclicked',
-            x: 24,
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
             y: 24,
             next: {
               block: {
@@ -983,22 +1707,38 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                   block: {
                     type: 'data_setvariableto',
                     fields: {VARIABLE: 'question'},
-                    inputs: {
-                      VALUE: {
-                        block: {
-                          type: 'api_json_path',
-                          inputs: {PATH: txt('question'), JSON: {block: {type: 'api_last_response'}}},
-                        },
-                      },
-                    },
+                    inputs: {VALUE: {block: {type: 'api_json_path', inputs: {PATH: txt('question'), JSON: {block: {type: 'api_last_response'}}}}}},
                     next: {
                       block: {
                         type: 'text_engine_box',
-                        inputs: {
-                          TEXT: {block: {type: 'data_variable', fields: {VARIABLE: 'question'}}},
-                          X: num(0),
-                          Y: num(-110),
-                          WIDTH: num(420),
+                        inputs: {TEXT: {block: {type: 'data_variable', fields: {VARIABLE: 'question'}}}, X: num(0), Y: num(-110), WIDTH: num(420)},
+                        next: {block: {type: 'sensing_askandwait', inputs: {QUESTION: txt('New trivia! Type your answer:')}}},
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 260,
+            next: {
+              block: {
+                type: 'sensing_askandwait',
+                inputs: {QUESTION: txt('Quick bonus: What is 7 + 5?')},
+                next: {
+                  block: {
+                    type: 'control_if',
+                    inputs: {
+                      CONDITION: {block: {type: 'operator_equals', inputs: {OPERAND1: {block: {type: 'sensing_answer'}}, OPERAND2: txt('12')}}},
+                      SUBSTACK: {
+                        block: {
+                          type: 'data_changevariableby',
+                          fields: {VARIABLE: 'score'},
+                          inputs: {VALUE: num(10)},
+                          next: {block: {type: 'sound_play', fields: {SOUND_MENU: 'coin'}}},
                         },
                       },
                     },
@@ -1013,7 +1753,7 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
 
     case 'space':
       return {
-        varName: 'distance',
+        variables: [{id: 'var_score', name: 'score', value: 0, visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -1026,31 +1766,134 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                 next: {
                   block: {
                     type: 'text_engine_draw',
-                    inputs: {TEXT: txt(upperTitle), X: num(0), Y: num(148)},
+                    inputs: {TEXT: txt(`${upperTitle} · ARROWS/WASD + SPACE`), X: num(0), Y: num(-155)},
                     next: {
                       block: {
                         type: 'control_forever',
                         inputs: {
                           SUBSTACK: {
                             block: {
-                              type: 'motion_movesteps',
-                              inputs: {STEPS: num(speed)},
+                              type: 'control_if',
+                              inputs: {
+                                CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                SUBSTACK: {
+                                  block: {
+                                    type: 'motion_movesteps',
+                                    inputs: {STEPS: num(speed + 2)},
+                                    next: {block: {type: 'particles_trail', fields: {COLOR: '#38BDF8'}}},
+                                  },
+                                },
+                              },
                               next: {
                                 block: {
-                                  type: 'motion_turnright',
-                                  inputs: {DEGREES: num(2 + (idx % 4))},
+                                  type: 'control_if',
+                                  inputs: {
+                                    CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'down arrow'}}},
+                                    SUBSTACK: {block: {type: 'motion_movesteps', inputs: {STEPS: num(-3)}}},
+                                  },
                                   next: {
                                     block: {
-                                      type: 'motion_ifonedgebounce',
+                                      type: 'control_if',
+                                      inputs: {
+                                        CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                        SUBSTACK: {block: {type: 'motion_turnleft', inputs: {DEGREES: num(6)}}},
+                                      },
                                       next: {
                                         block: {
-                                          type: 'particles_trail',
-                                          fields: {COLOR: '#38BDF8'},
-                                          next: {
-                                            block: {
-                                              type: 'data_changevariableby',
-                                              fields: {VARIABLE: 'distance'},
-                                              inputs: {VALUE: num(1)},
+                                          type: 'control_if',
+                                          inputs: {
+                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                            SUBSTACK: {block: {type: 'motion_turnright', inputs: {DEGREES: num(6)}}},
+                                          },
+                                          next: {block: {type: 'motion_ifonedgebounce'}},
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'motion_movesteps',
+                inputs: {STEPS: num(22)},
+                next: {
+                  block: {
+                    type: 'motion_ifonedgebounce',
+                    next: {
+                      block: {
+                        type: 'sound_play',
+                        fields: {SOUND_MENU: 'laser'},
+                        next: {block: {type: 'particles_burst', fields: {COLOR: '#F59E0B'}, inputs: {COUNT: num(10)}}},
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 340,
+            next: {block: {type: 'looks_sayforsecs', inputs: {MESSAGE: txt('Fly with Arrows/WASD + Space Boost!'), SECS: num(2)}}},
+          },
+        ],
+        partnerBlocks: [
+          {
+            type: 'event_whenflagclicked',
+            x: 24,
+            y: 24,
+            next: {
+              block: {
+                type: 'control_forever',
+                inputs: {
+                  SUBSTACK: {
+                    block: {
+                      type: 'motion_movesteps',
+                      inputs: {STEPS: num(2)},
+                      next: {
+                        block: {
+                          type: 'motion_turnright',
+                          inputs: {DEGREES: num(2)},
+                          next: {
+                            block: {
+                              type: 'motion_ifonedgebounce',
+                              next: {
+                                block: {
+                                  type: 'control_if',
+                                  inputs: {
+                                    CONDITION: {block: {type: 'sensing_touchingobject', fields: {TOUCHINGOBJECTMENU: heroSprite.name}}},
+                                    SUBSTACK: {
+                                      block: {
+                                        type: 'sound_play',
+                                        fields: {SOUND_MENU: 'coin'},
+                                        next: {
+                                          block: {
+                                            type: 'data_changevariableby',
+                                            fields: {VARIABLE: 'score'},
+                                            inputs: {VALUE: num(25)},
+                                            next: {
+                                              block: {
+                                                type: 'particles_popup',
+                                                fields: {COLOR: '#1D4ED8'},
+                                                inputs: {TEXT: txt('+25')},
+                                                next: {block: {type: 'motion_goto', fields: {TO: '_random_'}}},
+                                              },
                                             },
                                           },
                                         },
@@ -1070,13 +1913,12 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
             },
           },
         ],
-        partnerBlocks: [],
       };
 
     case 'arcade':
     default:
       return {
-        varName: 'score',
+        variables: [{id: 'var_score', name: 'score', value: 0, visible: true}],
         heroBlocks: [
           {
             type: 'event_whenflagclicked',
@@ -1089,26 +1931,57 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                 next: {
                   block: {
                     type: 'text_engine_draw',
-                    inputs: {TEXT: txt(upperTitle), X: num(0), Y: num(148)},
+                    inputs: {TEXT: txt(`${upperTitle} · ARROWS/WASD + SPACE`), X: num(0), Y: num(-155)},
                     next: {
                       block: {
                         type: 'control_forever',
                         inputs: {
                           SUBSTACK: {
                             block: {
-                              type: 'motion_movesteps',
-                              inputs: {STEPS: num(speed)},
+                              type: 'control_if',
+                              inputs: {
+                                CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(speed)}}},
+                              },
                               next: {
                                 block: {
-                                  type: 'motion_turnright',
-                                  inputs: {DEGREES: num(turnDeg % 7)},
+                                  type: 'control_if',
+                                  inputs: {
+                                    CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'down arrow'}}},
+                                    SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(-speed)}}},
+                                  },
                                   next: {
                                     block: {
-                                      type: 'motion_ifonedgebounce',
+                                      type: 'control_if',
+                                      inputs: {
+                                        CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                        SUBSTACK: {
+                                          block: {
+                                            type: 'motion_pointindirection',
+                                            inputs: {DIRECTION: num(90)},
+                                            next: {block: {type: 'motion_changexby', inputs: {DX: num(speed)}}},
+                                          },
+                                        },
+                                      },
                                       next: {
                                         block: {
-                                          type: 'particles_trail',
-                                          fields: {COLOR: '#38BDF8'},
+                                          type: 'control_if',
+                                          inputs: {
+                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                            SUBSTACK: {
+                                              block: {
+                                                type: 'motion_pointindirection',
+                                                inputs: {DIRECTION: num(-90)},
+                                                next: {block: {type: 'motion_changexby', inputs: {DX: num(-speed)}}},
+                                              },
+                                            },
+                                          },
+                                          next: {
+                                            block: {
+                                              type: 'motion_ifonedgebounce',
+                                              next: {block: {type: 'particles_trail', fields: {COLOR: '#38BDF8'}}},
+                                            },
+                                          },
                                         },
                                       },
                                     },
@@ -1125,6 +1998,43 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
               },
             },
           },
+          {
+            type: 'event_whenkeypressed',
+            fields: {KEY_OPTION: 'space'},
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'motion_movesteps',
+                inputs: {STEPS: num(18)},
+                next: {
+                  block: {
+                    type: 'motion_ifonedgebounce',
+                    next: {
+                      block: {
+                        type: 'sound_play',
+                        fields: {SOUND_MENU: 'jump'},
+                        next: {
+                          block: {
+                            type: 'particles_burst',
+                            fields: {COLOR: '#2563EB'},
+                            inputs: {COUNT: num(10)},
+                            next: {block: {type: 'looks_nextcostume'}},
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 350,
+            next: {block: {type: 'looks_sayforsecs', inputs: {MESSAGE: txt('Use Arrows/WASD to catch the target!'), SECS: num(2)}}},
+          },
         ],
         partnerBlocks: [
           {
@@ -1137,11 +2047,64 @@ function makeWorkspaceForEntry(entry: TemplateCatalogEntry): {
                 inputs: {
                   SUBSTACK: {
                     block: {
-                      type: 'motion_turnright',
-                      inputs: {DEGREES: num(4)},
+                      type: 'motion_movesteps',
+                      inputs: {STEPS: num(1 + (idx % 2))},
+                      next: {
+                        block: {
+                          type: 'motion_turnright',
+                          inputs: {DEGREES: num((turnDeg % 5) + 1)},
+                          next: {
+                            block: {
+                              type: 'motion_ifonedgebounce',
+                              next: {
+                                block: {
+                                  type: 'control_if',
+                                  inputs: {
+                                    CONDITION: {block: {type: 'sensing_touchingobject', fields: {TOUCHINGOBJECTMENU: heroSprite.name}}},
+                                    SUBSTACK: {
+                                      block: {
+                                        type: 'sound_play',
+                                        fields: {SOUND_MENU: 'coin'},
+                                        next: {
+                                          block: {
+                                            type: 'data_changevariableby',
+                                            fields: {VARIABLE: 'score'},
+                                            inputs: {VALUE: num(10)},
+                                            next: {
+                                              block: {
+                                                type: 'particles_popup',
+                                                fields: {COLOR: '#1D4ED8'},
+                                                inputs: {TEXT: txt('+10')},
+                                                next: {block: {type: 'motion_goto', fields: {TO: '_random_'}}},
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
                     },
                   },
                 },
+              },
+            },
+          },
+          {
+            type: 'event_whenthisspriteclicked',
+            x: 380,
+            y: 24,
+            next: {
+              block: {
+                type: 'data_changevariableby',
+                fields: {VARIABLE: 'score'},
+                inputs: {VALUE: num(5)},
+                next: {block: {type: 'sound_play', fields: {SOUND_MENU: 'coin'}}},
               },
             },
           },
@@ -1158,7 +2121,7 @@ export function buildTemplateProject(entry: TemplateCatalogEntry): MahigoProject
 
   const hero = cloneSpriteAsset(entry.spriteKey);
   const partner = cloneSpriteAsset(entry.secondarySpriteKey);
-  const {heroBlocks, partnerBlocks, varName} = makeWorkspaceForEntry(entry);
+  const {heroBlocks, partnerBlocks, variables} = makeWorkspaceForEntry(entry);
 
   const baseProject: MahigoProject = {
     id: `tpl-${entry.id}`,
@@ -1167,9 +2130,7 @@ export function buildTemplateProject(entry: TemplateCatalogEntry): MahigoProject
     publisher: 'Mahigo Gamulars',
     description: entry.description,
     activeExtensions: [...entry.extensions],
-    variables: [
-      {id: `var_${varName}`, name: varName, value: varName === 'steps' ? 4 : 0, visible: true},
-    ],
+    variables,
     lists: [],
     customProcedures: [],
     customApis: entry.category === 'quiz'

@@ -1,4 +1,4 @@
-import {ExtensionId, ExtensionMeta} from './types';
+import {BlocklyStyleId, ExtensionId, ExtensionMeta} from './types';
 
 export interface CategoryMeta {
   id: string;
@@ -674,7 +674,20 @@ export function getAllBlockDefinitions(): Record<string, unknown>[] {
     // ========================
     {
       type: 'event_whenflagclicked',
-      message0: 'when ⚑ green flag clicked',
+      message0: 'when %1 blue flag clicked',
+      args0: [
+        {
+          type: 'field_image',
+          src:
+            'data:image/svg+xml;utf8,' +
+            encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 3v18" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/><path d="M6 4l13 3.8-13 4.7z" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+            ),
+          width: 18,
+          height: 18,
+          alt: 'blue flag',
+        },
+      ],
       nextStatement: null,
       style: 'events_hat',
     },
@@ -2936,7 +2949,30 @@ export function buildFlyoutContents(
   });
 }
 
-export const BLOCKLY_THEME_CONFIG = {
+export interface BlocklyBlockStyleConfig {
+  colourPrimary: string;
+  colourSecondary: string;
+  colourTertiary: string;
+  hat?: string;
+}
+
+export interface BlocklyThemeConfig {
+  name: string;
+  blockStyles: Record<string, BlocklyBlockStyleConfig>;
+  componentStyles: {
+    workspaceBackgroundColour: string;
+    toolboxBackgroundColour: string;
+    toolboxForegroundColour: string;
+    flyoutBackgroundColour: string;
+    flyoutForegroundColour: string;
+    flyoutOpacity: number;
+    scrollbarColour: string;
+    insertionMarkerColour: string;
+    insertionMarkerOpacity: number;
+  };
+}
+
+export const BLOCKLY_THEME_CONFIG: BlocklyThemeConfig = {
   name: 'mahigoBlue',
   blockStyles: {
     motion_blocks: {colourPrimary: '#2563EB', colourSecondary: '#1D4ED8', colourTertiary: '#1E40AF'},
@@ -2981,3 +3017,203 @@ export const BLOCKLY_THEME_CONFIG = {
     insertionMarkerOpacity: 0.35,
   },
 };
+
+export const PXT_BLOCKLY_THEME_CONFIG: BlocklyThemeConfig = {
+  name: 'mahigoPxt',
+  blockStyles: {
+    motion_blocks: {colourPrimary: '#0284C7', colourSecondary: '#0369A1', colourTertiary: '#075985'},
+    looks_blocks: {colourPrimary: '#7600A8', colourSecondary: '#5B0082', colourTertiary: '#42005E'},
+    sound_blocks: {colourPrimary: '#D61C4E', colourSecondary: '#B0123D', colourTertiary: '#880D2E'},
+    events_blocks: {colourPrimary: '#D54322', colourSecondary: '#B33519', colourTertiary: '#8C2711'},
+    events_hat: {colourPrimary: '#D54322', colourSecondary: '#B33519', colourTertiary: '#8C2711', hat: 'cap'},
+    control_blocks: {colourPrimary: '#20BF6B', colourSecondary: '#169853', colourTertiary: '#0F743E'},
+    control_hat: {colourPrimary: '#20BF6B', colourSecondary: '#169853', colourTertiary: '#0F743E', hat: 'cap'},
+    sensing_blocks: {colourPrimary: '#2D9CDB', colourSecondary: '#1B7CB5', colourTertiary: '#125B87'},
+    operators_blocks: {colourPrimary: '#00A4A6', colourSecondary: '#008183', colourTertiary: '#006264'},
+    variables_blocks: {colourPrimary: '#DC143C', colourSecondary: '#B20E2F', colourTertiary: '#850922'},
+    lists_blocks: {colourPrimary: '#E65722', colourSecondary: '#C24517', colourTertiary: '#993410'},
+    procedures_blocks: {colourPrimary: '#005A9E', colourSecondary: '#00457A', colourTertiary: '#003259'},
+    procedures_hat: {colourPrimary: '#005A9E', colourSecondary: '#00457A', colourTertiary: '#003259', hat: 'cap'},
+    kudwasm_blocks: {colourPrimary: '#3B3A39', colourSecondary: '#292827', colourTertiary: '#1B1A19'},
+    pen_blocks: {colourPrimary: '#008272', colourSecondary: '#006357', colourTertiary: '#004B42'},
+    network_blocks: {colourPrimary: '#0078D4', colourSecondary: '#005EA6', colourTertiary: '#004578'},
+    network_hat: {colourPrimary: '#0078D4', colourSecondary: '#005EA6', colourTertiary: '#004578', hat: 'cap'},
+    camera_blocks: {colourPrimary: '#038387', colourSecondary: '#026468', colourTertiary: '#014A4D'},
+    speech_blocks: {colourPrimary: '#5C2D91', colourSecondary: '#472172', colourTertiary: '#341755'},
+    speech_hat: {colourPrimary: '#5C2D91', colourSecondary: '#472172', colourTertiary: '#341755', hat: 'cap'},
+    api_blocks: {colourPrimary: '#107C10', colourSecondary: '#0B5E0B', colourTertiary: '#084208'},
+    text_engine_blocks: {colourPrimary: '#0078D4', colourSecondary: '#005A9E', colourTertiary: '#004275'},
+    physics_blocks: {colourPrimary: '#4B3F72', colourSecondary: '#382E58', colourTertiary: '#261F3E'},
+    particles_blocks: {colourPrimary: '#0099BC', colourSecondary: '#007793', colourTertiary: '#00576D'},
+    tts_blocks: {colourPrimary: '#0063B1', colourSecondary: '#004C8A', colourTertiary: '#003766'},
+    simple3d_blocks: {colourPrimary: '#008272', colourSecondary: '#006357', colourTertiary: '#004A40'},
+    ai_blocks: {colourPrimary: '#8764B8', colourSecondary: '#6B4C9A', colourTertiary: '#503777'},
+    math_blocks: {colourPrimary: '#FFFFFF', colourSecondary: '#F3F2F1', colourTertiary: '#C8C6C4'},
+    text_blocks: {colourPrimary: '#FFFFFF', colourSecondary: '#F3F2F1', colourTertiary: '#C8C6C4'},
+  },
+  componentStyles: {
+    workspaceBackgroundColour: '#EDF2F7',
+    toolboxBackgroundColour: '#1E293B',
+    toolboxForegroundColour: '#F8FAFC',
+    flyoutBackgroundColour: '#334155',
+    flyoutForegroundColour: '#F8FAFC',
+    flyoutOpacity: 0.96,
+    scrollbarColour: '#94A3B8',
+    insertionMarkerColour: '#0078D4',
+    insertionMarkerOpacity: 0.4,
+  },
+};
+
+export const NORMAL_BLOCKLY_THEME_CONFIG: BlocklyThemeConfig = {
+  name: 'mahigoBlockly',
+  blockStyles: {
+    motion_blocks: {colourPrimary: '#5B80A5', colourSecondary: '#4A6B8C', colourTertiary: '#3B5672'},
+    looks_blocks: {colourPrimary: '#745BA5', colourSecondary: '#604A8C', colourTertiary: '#4C3B72'},
+    sound_blocks: {colourPrimary: '#995BA5', colourSecondary: '#7E4A8C', colourTertiary: '#653B72'},
+    events_blocks: {colourPrimary: '#A5745B', colourSecondary: '#8C604A', colourTertiary: '#724C3B'},
+    events_hat: {colourPrimary: '#A5745B', colourSecondary: '#8C604A', colourTertiary: '#724C3B'},
+    control_blocks: {colourPrimary: '#5BA55B', colourSecondary: '#4A8C4A', colourTertiary: '#3B723B'},
+    control_hat: {colourPrimary: '#5BA55B', colourSecondary: '#4A8C4A', colourTertiary: '#3B723B'},
+    sensing_blocks: {colourPrimary: '#5B93A5', colourSecondary: '#4A7B8C', colourTertiary: '#3B6372'},
+    operators_blocks: {colourPrimary: '#5BA580', colourSecondary: '#4A8C6B', colourTertiary: '#3B7256'},
+    variables_blocks: {colourPrimary: '#A55B80', colourSecondary: '#8C4A6B', colourTertiary: '#723B56'},
+    lists_blocks: {colourPrimary: '#A55B5B', colourSecondary: '#8C4A4A', colourTertiary: '#723B3B'},
+    procedures_blocks: {colourPrimary: '#995BA5', colourSecondary: '#7E4A8C', colourTertiary: '#653B72'},
+    procedures_hat: {colourPrimary: '#995BA5', colourSecondary: '#7E4A8C', colourTertiary: '#653B72'},
+    kudwasm_blocks: {colourPrimary: '#5B67A5', colourSecondary: '#4A548C', colourTertiary: '#3B4372'},
+    pen_blocks: {colourPrimary: '#5BA599', colourSecondary: '#4A8C81', colourTertiary: '#3B7268'},
+    network_blocks: {colourPrimary: '#5B80A5', colourSecondary: '#4A6B8C', colourTertiary: '#3B5672'},
+    network_hat: {colourPrimary: '#5B80A5', colourSecondary: '#4A6B8C', colourTertiary: '#3B5672'},
+    camera_blocks: {colourPrimary: '#5B93A5', colourSecondary: '#4A7B8C', colourTertiary: '#3B6372'},
+    speech_blocks: {colourPrimary: '#745BA5', colourSecondary: '#604A8C', colourTertiary: '#4C3B72'},
+    speech_hat: {colourPrimary: '#745BA5', colourSecondary: '#604A8C', colourTertiary: '#4C3B72'},
+    api_blocks: {colourPrimary: '#5BA58C', colourSecondary: '#4A8C75', colourTertiary: '#3B725E'},
+    text_engine_blocks: {colourPrimary: '#5B80A5', colourSecondary: '#4A6B8C', colourTertiary: '#3B5672'},
+    physics_blocks: {colourPrimary: '#675BA5', colourSecondary: '#544A8C', colourTertiary: '#433B72'},
+    particles_blocks: {colourPrimary: '#5B93A5', colourSecondary: '#4A7B8C', colourTertiary: '#3B6372'},
+    tts_blocks: {colourPrimary: '#5B80A5', colourSecondary: '#4A6B8C', colourTertiary: '#3B5672'},
+    simple3d_blocks: {colourPrimary: '#5BA599', colourSecondary: '#4A8C81', colourTertiary: '#3B7268'},
+    ai_blocks: {colourPrimary: '#805BA5', colourSecondary: '#6A4A8C', colourTertiary: '#553B72'},
+    math_blocks: {colourPrimary: '#5B67A5', colourSecondary: '#4A548C', colourTertiary: '#3B4372'},
+    text_blocks: {colourPrimary: '#5BA58C', colourSecondary: '#4A8C75', colourTertiary: '#3B725E'},
+  },
+  componentStyles: {
+    workspaceBackgroundColour: '#FFFFFF',
+    toolboxBackgroundColour: '#F1F5F9',
+    toolboxForegroundColour: '#1E293B',
+    flyoutBackgroundColour: '#E2E8F0',
+    flyoutForegroundColour: '#1E293B',
+    flyoutOpacity: 0.96,
+    scrollbarColour: '#94A3B8',
+    insertionMarkerColour: '#475569',
+    insertionMarkerOpacity: 0.35,
+  },
+};
+
+export interface BlocklyStyleSpec {
+  id: BlocklyStyleId;
+  label: string;
+  shortLabel: string;
+  description: string;
+  renderer: 'zelos' | 'geras';
+  themeName: string;
+  themeConfig: BlocklyThemeConfig;
+  workspaceBg: string;
+  flyoutBg: string;
+  grid: {
+    spacing: number;
+    length: number;
+    colour: string;
+    snap: boolean;
+  };
+  categoryColors: Record<string, string>;
+}
+
+const SCRATCH_CAT_COLORS: Record<string, string> = {
+  motion: '#2563EB',
+  looks: '#4F46E5',
+  sound: '#7C3AED',
+  events: '#D97706',
+  control: '#EA580C',
+  sensing: '#0284C7',
+  operators: '#059669',
+  variables: '#DC2626',
+  lists: '#E11D48',
+  my_blocks: '#DB2777',
+  kudwasm: '#1E3A8A',
+};
+
+const PXT_CAT_COLORS: Record<string, string> = {
+  motion: '#0284C7',
+  looks: '#7600A8',
+  sound: '#D61C4E',
+  events: '#D54322',
+  control: '#20BF6B',
+  sensing: '#2D9CDB',
+  operators: '#00A4A6',
+  variables: '#DC143C',
+  lists: '#E65722',
+  my_blocks: '#005A9E',
+  kudwasm: '#4B5563',
+};
+
+const NORMAL_BLOCKLY_CAT_COLORS: Record<string, string> = {
+  motion: '#5B80A5',
+  looks: '#745BA5',
+  sound: '#995BA5',
+  events: '#A5745B',
+  control: '#5BA55B',
+  sensing: '#5B93A5',
+  operators: '#5BA580',
+  variables: '#A55B80',
+  lists: '#A55B5B',
+  my_blocks: '#995BA5',
+  kudwasm: '#5B67A5',
+};
+
+export function getBlocklyStyleSpec(style: BlocklyStyleId = 'scratch'): BlocklyStyleSpec {
+  if (style === 'pxt') {
+    return {
+      id: 'pxt',
+      label: 'Microsoft PXT',
+      shortLabel: 'Microsoft PXT',
+      description: 'MakeCode PXT rounded blocks, vivid arcade palette & slate toolbox',
+      renderer: 'zelos',
+      themeName: 'mahigoPxt',
+      themeConfig: PXT_BLOCKLY_THEME_CONFIG,
+      workspaceBg: '#EDF2F7',
+      flyoutBg: '#334155',
+      grid: {spacing: 20, length: 2, colour: '#CBD5E1', snap: true},
+      categoryColors: PXT_CAT_COLORS,
+    };
+  }
+  if (style === 'blockly') {
+    return {
+      id: 'blockly',
+      label: 'Normal Blockly',
+      shortLabel: 'Normal Blockly',
+      description: 'Classic Blockly jigsaw connectors (Geras renderer) & traditional palette',
+      renderer: 'geras',
+      themeName: 'mahigoBlockly',
+      themeConfig: NORMAL_BLOCKLY_THEME_CONFIG,
+      workspaceBg: '#FFFFFF',
+      flyoutBg: '#E2E8F0',
+      grid: {spacing: 24, length: 4, colour: '#CBD5E1', snap: true},
+      categoryColors: NORMAL_BLOCKLY_CAT_COLORS,
+    };
+  }
+  return {
+    id: 'scratch',
+    label: 'Default Scratch',
+    shortLabel: 'Scratch (Default)',
+    description: 'Scratch 3.0 smooth Zelos blocks with rounded inputs and bright categories',
+    renderer: 'zelos',
+    themeName: 'mahigoBlue',
+    themeConfig: BLOCKLY_THEME_CONFIG,
+    workspaceBg: '#F8FBFF',
+    flyoutBg: '#F8FBFF',
+    grid: {spacing: 24, length: 2, colour: '#DBEAFE', snap: true},
+    categoryColors: SCRATCH_CAT_COLORS,
+  };
+}
+

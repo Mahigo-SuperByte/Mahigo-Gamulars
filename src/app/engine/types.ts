@@ -13,6 +13,12 @@ export type ExtensionId =
 
 export type MahigoThemeId = 'azure' | 'pink' | 'red' | 'green' | 'yellow';
 
+export type ProgrammingViewMode = 'blocks' | 'workflow' | 'coding';
+export type BlocklyStyleId = 'scratch' | 'pxt' | 'blockly';
+export type WorkflowEngineId = 'litegraph' | 'rete';
+export type CodingEditorId = 'monaco' | 'codemirror';
+export type CodingLanguageId = 'python' | 'javascript';
+
 export type TtsEngineId = 'google' | 'webspeech' | 'bing';
 
 export type Simple3DShape = 'box' | 'ball' | 'cone' | 'pyramid' | 'donut' | 'house' | 'tree';
@@ -119,6 +125,10 @@ export interface ScratchAddonsConfig {
   wasdToArrows: boolean;
   webglRenderer: boolean;
   theme: MahigoThemeId;
+  blocklyStyle: BlocklyStyleId;
+  workflowEngine: WorkflowEngineId;
+  codingEditor: CodingEditorId;
+  codingLanguage: CodingLanguageId;
 }
 
 export const DEFAULT_SCRATCH_ADDONS: ScratchAddonsConfig = {
@@ -131,6 +141,10 @@ export const DEFAULT_SCRATCH_ADDONS: ScratchAddonsConfig = {
   wasdToArrows: false,
   webglRenderer: true,
   theme: 'azure',
+  blocklyStyle: 'scratch',
+  workflowEngine: 'litegraph',
+  codingEditor: 'monaco',
+  codingLanguage: 'python',
 };
 
 export type RotationStyle = 'all around' | 'left-right' | "don't rotate";

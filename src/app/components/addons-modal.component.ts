@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {THEME_LIST} from '../engine/themes';
-import {MahigoThemeId, ScratchAddonsConfig} from '../engine/types';
+import {BlocklyStyleId, MahigoThemeId, ScratchAddonsConfig} from '../engine/types';
 import {StudioService} from '../services/studio.service';
 
 interface AddonItem {
@@ -28,11 +28,11 @@ interface AddonItem {
         <div class="px-6 py-4 bg-[var(--m-soft)] border-b border-[var(--m-border)] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="addons-dialog-title" class="font-display font-bold text-xl text-[var(--m-ink)] flex items-center gap-2">
-              <mat-icon class="text-[var(--m-primary)]">tune</mat-icon>
-              <span>Scratch Addons, Themes &amp; Boosters</span>
+              <mat-icon class="text-[var(--m-primary)]">settings</mat-icon>
+              <span>Settings, Workflow/Coding APIs &amp; Addons</span>
             </h2>
             <p class="text-xs text-[var(--m-muted)] mt-0.5">
-              Choose a studio theme (recolors UI, costumes, sprites &amp; sounds) or toggle 60 FPS, interpolation, and WebGL Gamulory VM. Saved inside .glory files.
+              Switch Blockly style (Default Scratch, Microsoft PXT, or Normal Blockly), Workflow API, Coding API, Studio theme, and VM performance boosters. Saved inside .glory files.
             </p>
           </div>
 
@@ -57,6 +57,7 @@ interface AddonItem {
             <button
               type="button"
               (click)="studio.addonsModalOpen.set(false)"
+              data-testid="settings-done-btn"
               class="px-3.5 py-2 rounded-lg bg-[var(--m-ink)] hover:opacity-90 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
             >
               Done
@@ -66,6 +67,256 @@ interface AddonItem {
 
         <!-- Body -->
         <div class="p-6 overflow-y-auto space-y-6">
+          <!-- Blockly Style Switch -->
+          <section class="rounded-xl border border-[var(--m-border)] bg-[var(--m-soft)] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-display font-bold text-sm text-[var(--m-ink)] flex items-center gap-1.5">
+                <mat-icon class="text-[18px] !w-4 !h-4 leading-none text-[var(--m-primary)]">view_quilt</mat-icon>
+                <span>Blockly Style Switch</span>
+              </h3>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--m-tint-strong)] text-[var(--m-primary-hover)]">
+                {{ activeBlocklyStyleLabel() }}
+              </span>
+            </div>
+            <p class="text-xs text-[var(--m-muted)]">
+              Choose the visual block geometry, toolbox rail, and color palette for the <strong>Blocks</strong> editor.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                role="switch"
+                data-testid="setting-blockly-scratch"
+                [attr.aria-checked]="activeBlocklyStyle() === 'scratch'"
+                (click)="selectBlocklyStyle('scratch')"
+                [class]="
+                  'p-3 rounded-xl border text-left transition-all cursor-pointer ' +
+                  (activeBlocklyStyle() === 'scratch'
+                    ? 'bg-white border-2 border-[var(--m-primary)] shadow-xs'
+                    : 'bg-white/80 border-[var(--m-border)] hover:bg-white')
+                "
+              >
+                <div class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center justify-between gap-1">
+                  <span>Default Scratch</span>
+                  @if (activeBlocklyStyle() === 'scratch') {
+                    <span class="text-[10px] font-extrabold text-[var(--m-primary)]">ON</span>
+                  }
+                </div>
+                <div class="text-[10px] text-[var(--m-muted)] mt-0.5">
+                  Scratch 3.0 smooth rounded Zelos blocks &amp; bright category dots
+                </div>
+              </button>
+
+              <button
+                type="button"
+                role="switch"
+                data-testid="setting-blockly-pxt"
+                [attr.aria-checked]="activeBlocklyStyle() === 'pxt'"
+                (click)="selectBlocklyStyle('pxt')"
+                [class]="
+                  'p-3 rounded-xl border text-left transition-all cursor-pointer ' +
+                  (activeBlocklyStyle() === 'pxt'
+                    ? 'bg-white border-2 border-[var(--m-primary)] shadow-xs'
+                    : 'bg-white/80 border-[var(--m-border)] hover:bg-white')
+                "
+              >
+                <div class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center justify-between gap-1">
+                  <span>Microsoft PXT</span>
+                  @if (activeBlocklyStyle() === 'pxt') {
+                    <span class="text-[10px] font-extrabold text-[var(--m-primary)]">ON</span>
+                  }
+                </div>
+                <div class="text-[10px] text-[var(--m-muted)] mt-0.5">
+                  MakeCode PXT bold arcade blocks &amp; slate left-bar categories
+                </div>
+              </button>
+
+              <button
+                type="button"
+                role="switch"
+                data-testid="setting-blockly-blockly"
+                [attr.aria-checked]="activeBlocklyStyle() === 'blockly'"
+                (click)="selectBlocklyStyle('blockly')"
+                [class]="
+                  'p-3 rounded-xl border text-left transition-all cursor-pointer ' +
+                  (activeBlocklyStyle() === 'blockly'
+                    ? 'bg-white border-2 border-[var(--m-primary)] shadow-xs'
+                    : 'bg-white/80 border-[var(--m-border)] hover:bg-white')
+                "
+              >
+                <div class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center justify-between gap-1">
+                  <span>Normal Blockly</span>
+                  @if (activeBlocklyStyle() === 'blockly') {
+                    <span class="text-[10px] font-extrabold text-[var(--m-primary)]">ON</span>
+                  }
+                </div>
+                <div class="text-[10px] text-[var(--m-muted)] mt-0.5">
+                  Classic Blockly jigsaw connectors (Geras renderer) &amp; palette
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Workflow & Coding API Switches -->
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Workflow API Switch -->
+            <div class="rounded-xl border border-[var(--m-border)] bg-[var(--m-soft)] p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-display font-bold text-sm text-[var(--m-ink)] flex items-center gap-1.5">
+                  <mat-icon class="text-[18px] !w-4 !h-4 leading-none text-[var(--m-primary)]">hub</mat-icon>
+                  <span>Workflow API Switch</span>
+                </h3>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--m-tint-strong)] text-[var(--m-primary-hover)]">
+                  {{ studio.addons().workflowEngine === 'rete' ? 'Rete.js' : 'LiteGraph.js' }}
+                </span>
+              </div>
+              <p class="text-xs text-[var(--m-muted)]">
+                Choose the node-graph engine used when switching into <strong>Workflow</strong> mode.
+              </p>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  data-testid="setting-workflow-litegraph"
+                  [attr.aria-checked]="studio.addons().workflowEngine === 'litegraph'"
+                  (click)="studio.setWorkflowEngine('litegraph')"
+                  [class]="
+                    'p-3 rounded-xl border text-left transition-all cursor-pointer ' +
+                    (studio.addons().workflowEngine === 'litegraph'
+                      ? 'bg-white border-2 border-[var(--m-primary)] shadow-xs'
+                      : 'bg-white/80 border-[var(--m-border)] hover:bg-white')
+                  "
+                >
+                  <div class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center justify-between">
+                    <span>LiteGraph.js</span>
+                    @if (studio.addons().workflowEngine === 'litegraph') {
+                      <span class="text-[10px] font-extrabold text-[var(--m-primary)]">ON</span>
+                    }
+                  </div>
+                  <div class="text-[10px] text-[var(--m-muted)] mt-0.5">
+                    HTML5 Canvas high-speed node graph
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  data-testid="setting-workflow-rete"
+                  [attr.aria-checked]="studio.addons().workflowEngine === 'rete'"
+                  (click)="studio.setWorkflowEngine('rete')"
+                  [class]="
+                    'p-3 rounded-xl border text-left transition-all cursor-pointer ' +
+                    (studio.addons().workflowEngine === 'rete'
+                      ? 'bg-white border-2 border-[var(--m-primary)] shadow-xs'
+                      : 'bg-white/80 border-[var(--m-border)] hover:bg-white')
+                  "
+                >
+                  <div class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center justify-between">
+                    <span>Rete.js</span>
+                    @if (studio.addons().workflowEngine === 'rete') {
+                      <span class="text-[10px] font-extrabold text-[var(--m-primary)]">ON</span>
+                    }
+                  </div>
+                  <div class="text-[10px] text-[var(--m-muted)] mt-0.5">
+                    Interactive DOM + SVG visual flow v2
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Coding API Switch -->
+            <div class="rounded-xl border border-[var(--m-border)] bg-[var(--m-soft)] p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-display font-bold text-sm text-[var(--m-ink)] flex items-center gap-1.5">
+                  <mat-icon class="text-[18px] !w-4 !h-4 leading-none text-[var(--m-primary)]">code</mat-icon>
+                  <span>Coding API Switch</span>
+                </h3>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--m-tint-strong)] text-[var(--m-primary-hover)]">
+                  {{ studio.addons().codingEditor === 'codemirror' ? 'CodeMirror' : 'Monaco' }} · {{ studio.addons().codingLanguage === 'javascript' ? 'JS' : 'Python' }}
+                </span>
+              </div>
+              <p class="text-xs text-[var(--m-muted)]">
+                Choose the code editor engine and scripting language used in <strong>Coding</strong> mode.
+              </p>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  data-testid="setting-coding-monaco"
+                  [attr.aria-checked]="studio.addons().codingEditor === 'monaco'"
+                  (click)="studio.setCodingEditor('monaco')"
+                  [class]="
+                    'p-2.5 rounded-xl border text-left transition-all cursor-pointer ' +
+                    (studio.addons().codingEditor === 'monaco'
+                      ? 'bg-white border-2 border-[var(--m-primary)] shadow-xs'
+                      : 'bg-white/80 border-[var(--m-border)] hover:bg-white')
+                  "
+                >
+                  <div class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center justify-between">
+                    <span>Monaco Editor</span>
+                    @if (studio.addons().codingEditor === 'monaco') {
+                      <span class="text-[10px] font-extrabold text-[var(--m-primary)]">ON</span>
+                    }
+                  </div>
+                  <div class="text-[10px] text-[var(--m-muted)] mt-0.5">VS Code engine</div>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  data-testid="setting-coding-codemirror"
+                  [attr.aria-checked]="studio.addons().codingEditor === 'codemirror'"
+                  (click)="studio.setCodingEditor('codemirror')"
+                  [class]="
+                    'p-2.5 rounded-xl border text-left transition-all cursor-pointer ' +
+                    (studio.addons().codingEditor === 'codemirror'
+                      ? 'bg-white border-2 border-[var(--m-primary)] shadow-xs'
+                      : 'bg-white/80 border-[var(--m-border)] hover:bg-white')
+                  "
+                >
+                  <div class="font-display font-bold text-xs text-[var(--m-ink)] flex items-center justify-between">
+                    <span>CodeMirror 6</span>
+                    @if (studio.addons().codingEditor === 'codemirror') {
+                      <span class="text-[10px] font-extrabold text-[var(--m-primary)]">ON</span>
+                    }
+                  </div>
+                  <div class="text-[10px] text-[var(--m-muted)] mt-0.5">Lightweight extensible editor</div>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  data-testid="setting-lang-python"
+                  [attr.aria-pressed]="studio.addons().codingLanguage === 'python'"
+                  (click)="studio.setCodingLanguage('python')"
+                  [class]="
+                    'py-1.5 px-3 rounded-lg border text-xs font-bold cursor-pointer transition-colors ' +
+                    (studio.addons().codingLanguage === 'python'
+                      ? 'bg-[var(--m-primary)] border-[var(--m-primary)] text-white'
+                      : 'bg-white border-[var(--m-border)] text-[var(--m-ink)] hover:bg-[var(--m-tint)]')
+                  "
+                >
+                  Python
+                </button>
+                <button
+                  type="button"
+                  data-testid="setting-lang-javascript"
+                  [attr.aria-pressed]="studio.addons().codingLanguage === 'javascript'"
+                  (click)="studio.setCodingLanguage('javascript')"
+                  [class]="
+                    'py-1.5 px-3 rounded-lg border text-xs font-bold cursor-pointer transition-colors ' +
+                    (studio.addons().codingLanguage === 'javascript'
+                      ? 'bg-amber-500 border-amber-500 text-slate-950'
+                      : 'bg-white border-[var(--m-border)] text-[var(--m-ink)] hover:bg-[var(--m-tint)]')
+                  "
+                >
+                  JavaScript (JS)
+                </button>
+              </div>
+            </div>
+          </section>
+
           <!-- Studio Theme Selector -->
           <section class="rounded-xl border border-[var(--m-border)] bg-[var(--m-soft)] p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -240,6 +491,19 @@ export class AddonsModalComponent {
       description: 'Automatically maps W, A, S, and D keys onto Scratch up, down, left, and right arrow sensing blocks.',
     },
   ];
+
+  activeBlocklyStyle(): BlocklyStyleId {
+    return this.studio.addons().blocklyStyle ?? 'scratch';
+  }
+
+  activeBlocklyStyleLabel(): string {
+    const s = this.activeBlocklyStyle();
+    return s === 'pxt' ? 'Microsoft PXT' : s === 'blockly' ? 'Normal Blockly' : 'Default Scratch';
+  }
+
+  selectBlocklyStyle(style: BlocklyStyleId): void {
+    this.studio.setBlocklyStyle(style);
+  }
 
   activeTheme(): MahigoThemeId {
     return this.studio.addons().theme ?? 'azure';

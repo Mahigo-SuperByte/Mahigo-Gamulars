@@ -404,9 +404,12 @@ export function createPenSpiralProject(): MahigoProject {
     title: 'Pen Spiral Lab',
     author: 'Mahigo Gamulars',
     publisher: 'Mahigo Gamulars',
-    description: 'Watch Cobalt Bot sketch a crisp blue kaleidoscope spiral using Pen and KudWasm!',
+    description: 'Steer Cobalt Bot with Arrow keys or Mouse-down draw, press Space to burst colors, or click Bot to reset!',
     activeExtensions: ['pen', 'text_engine', 'particles'],
-    variables: [{id: 'var_step', name: 'step', value: 4, visible: true}],
+    variables: [
+      {id: 'var_step', name: 'step', value: 4, visible: true},
+      {id: 'var_strokes', name: 'strokes', value: 0, visible: true},
+    ],
     lists: [],
     customProcedures: [],
     customApis: [],
@@ -500,6 +503,70 @@ export function createPenSpiralProject(): MahigoProject {
                                                 },
                                               },
                                             },
+                                            next: {
+                                              block: {
+                                                type: 'control_forever',
+                                                inputs: {
+                                                  SUBSTACK: {
+                                                    block: {
+                                                      type: 'control_if',
+                                                      inputs: {
+                                                        CONDITION: {block: {type: 'sensing_mousedown'}},
+                                                        SUBSTACK: {
+                                                          block: {
+                                                            type: 'motion_goto',
+                                                            fields: {TO: '_mouse_'},
+                                                            next: {
+                                                              block: {
+                                                                type: 'data_changevariableby',
+                                                                fields: {VARIABLE: 'strokes'},
+                                                                inputs: {VALUE: num(1)},
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                      },
+                                                      next: {
+                                                        block: {
+                                                          type: 'control_if',
+                                                          inputs: {
+                                                            CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                                            SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(6)}}},
+                                                          },
+                                                          next: {
+                                                            block: {
+                                                              type: 'control_if',
+                                                              inputs: {
+                                                                CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'down arrow'}}},
+                                                                SUBSTACK: {block: {type: 'motion_changeyby', inputs: {DY: num(-6)}}},
+                                                              },
+                                                              next: {
+                                                                block: {
+                                                                  type: 'control_if',
+                                                                  inputs: {
+                                                                    CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                                                    SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(6)}}},
+                                                                  },
+                                                                  next: {
+                                                                    block: {
+                                                                      type: 'control_if',
+                                                                      inputs: {
+                                                                        CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                                                        SUBSTACK: {block: {type: 'motion_changexby', inputs: {DX: num(-6)}}},
+                                                                      },
+                                                                    },
+                                                                  },
+                                                                },
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                      },
+                                                    },
+                                                  },
+                                                },
+                                              },
+                                            },
                                           },
                                         },
                                       },
@@ -508,6 +575,59 @@ export function createPenSpiralProject(): MahigoProject {
                                 },
                               },
                             },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              {
+                type: 'event_whenkeypressed',
+                fields: {KEY_OPTION: 'space'},
+                x: 380,
+                y: 24,
+                next: {
+                  block: {
+                    type: 'pen_changePenColorParamBy',
+                    fields: {COLOR_PARAM: 'color'},
+                    inputs: {VALUE: num(18)},
+                    next: {
+                      block: {
+                        type: 'pen_stamp',
+                        next: {
+                          block: {
+                            type: 'particles_burst',
+                            fields: {COLOR: '#2563EB'},
+                            inputs: {COUNT: num(10)},
+                            next: {
+                              block: {
+                                type: 'data_changevariableby',
+                                fields: {VARIABLE: 'strokes'},
+                                inputs: {VALUE: num(1)},
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              {
+                type: 'event_whenthisspriteclicked',
+                x: 380,
+                y: 220,
+                next: {
+                  block: {
+                    type: 'pen_clear',
+                    next: {
+                      block: {
+                        type: 'looks_nextcostume',
+                        next: {
+                          block: {
+                            type: 'motion_gotoxy',
+                            inputs: {X: num(0), Y: num(0)},
                           },
                         },
                       },
@@ -530,11 +650,12 @@ export function createApiVoiceTriviaProject(): MahigoProject {
     title: 'API & Voice Quiz',
     author: 'Mahigo Gamulars',
     publisher: 'Mahigo Gamulars',
-    description: 'Fetches live questions from Mahigo Trivia API, renders Text Engine dialog boxes, and responds to voice!',
+    description: 'Fetches live questions from Mahigo Trivia API — press Space or click Bot to answer and score points!',
     activeExtensions: ['api', 'speech', 'text_engine', 'network'],
     variables: [
       {id: 'var_q', name: 'question', value: 'Click Flag to fetch!', visible: true},
       {id: 'var_ans', name: 'correctAnswer', value: '', visible: true},
+      {id: 'var_score', name: 'score', value: 0, visible: true},
     ],
     lists: [],
     customProcedures: [],
@@ -658,7 +779,7 @@ export function createApiVoiceTriviaProject(): MahigoProject {
                                         next: {
                                           block: {
                                             type: 'looks_say',
-                                            inputs: {MESSAGE: txt('Try saying "jump" or check the answer!')},
+                                            inputs: {MESSAGE: txt('Press Space or click me to answer!')},
                                           },
                                         },
                                       },
@@ -704,6 +825,76 @@ export function createApiVoiceTriviaProject(): MahigoProject {
                   },
                 },
               },
+              {
+                type: 'event_whenkeypressed',
+                fields: {KEY_OPTION: 'space'},
+                x: 380,
+                y: 230,
+                next: {
+                  block: {
+                    type: 'sensing_askandwait',
+                    inputs: {QUESTION: {block: {type: 'data_variable', fields: {VARIABLE: 'question'}}}},
+                    next: {
+                      block: {
+                        type: 'control_if_else',
+                        inputs: {
+                          CONDITION: {
+                            block: {
+                              type: 'operator_contains',
+                              inputs: {
+                                STRING1: {block: {type: 'data_variable', fields: {VARIABLE: 'correctAnswer'}}},
+                                STRING2: {block: {type: 'sensing_answer'}},
+                              },
+                            },
+                          },
+                          SUBSTACK: {
+                            block: {
+                              type: 'data_changevariableby',
+                              fields: {VARIABLE: 'score'},
+                              inputs: {VALUE: num(10)},
+                              next: {
+                                block: {
+                                  type: 'looks_sayforsecs',
+                                  inputs: {MESSAGE: txt('Correct! +10 pts'), SECS: num(1.8)},
+                                },
+                              },
+                            },
+                          },
+                          SUBSTACK2: {
+                            block: {
+                              type: 'looks_sayforsecs',
+                              inputs: {MESSAGE: txt('Nice try! Press Space again.'), SECS: num(1.8)},
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              {
+                type: 'event_whenthisspriteclicked',
+                x: 380,
+                y: 470,
+                next: {
+                  block: {
+                    type: 'looks_nextcostume',
+                    next: {
+                      block: {
+                        type: 'data_changevariableby',
+                        fields: {VARIABLE: 'score'},
+                        inputs: {VALUE: num(5)},
+                        next: {
+                          block: {
+                            type: 'looks_sayforsecs',
+                            inputs: {MESSAGE: txt('Bonus hint ready! Press Space!'), SECS: num(1.5)},
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
             ],
           },
         },
@@ -719,7 +910,7 @@ export function createKudWasmPhysicsProject(): MahigoProject {
     title: 'KudWasm Gravity',
     author: 'Mahigo Gamulars',
     publisher: 'Mahigo Gamulars',
-    description: 'Bouncing Azure Orb powered by Physics Gravity, Particle FX, and live KudWasm WebAssembly memory writes.',
+    description: 'Steer the Bouncing Azure Orb with Arrow keys, press Space to boost-jump, or click Orb for live KudWasm gravity physics!',
     activeExtensions: ['physics', 'particles', 'camera', 'text_engine'],
     variables: [
       {id: 'var_bounces', name: 'bounces', value: 0, visible: true},
@@ -841,6 +1032,48 @@ export function createKudWasmPhysicsProject(): MahigoProject {
                                                         },
                                                       },
                                                     },
+                                                    next: {
+                                                      block: {
+                                                        type: 'control_if',
+                                                        inputs: {
+                                                          CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'left arrow'}}},
+                                                          SUBSTACK: {
+                                                            block: {
+                                                              type: 'physics_impulse',
+                                                              inputs: {IX: num(-1.4), IY: num(0)},
+                                                            },
+                                                          },
+                                                        },
+                                                        next: {
+                                                          block: {
+                                                            type: 'control_if',
+                                                            inputs: {
+                                                              CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'right arrow'}}},
+                                                              SUBSTACK: {
+                                                                block: {
+                                                                  type: 'physics_impulse',
+                                                                  inputs: {IX: num(1.4), IY: num(0)},
+                                                                },
+                                                              },
+                                                            },
+                                                            next: {
+                                                              block: {
+                                                                type: 'control_if',
+                                                                inputs: {
+                                                                  CONDITION: {block: {type: 'sensing_keypressed', fields: {KEY_OPTION: 'up arrow'}}},
+                                                                  SUBSTACK: {
+                                                                    block: {
+                                                                      type: 'physics_impulse',
+                                                                      inputs: {IX: num(0), IY: num(2.2)},
+                                                                    },
+                                                                  },
+                                                                },
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                      },
+                                                    },
                                                   },
                                                 },
                                               },
@@ -855,6 +1088,43 @@ export function createKudWasmPhysicsProject(): MahigoProject {
                             },
                           },
                         },
+                      },
+                    },
+                  },
+                },
+              },
+              {
+                type: 'event_whenkeypressed',
+                fields: {KEY_OPTION: 'space'},
+                x: 380,
+                y: 24,
+                next: {
+                  block: {
+                    type: 'physics_impulse',
+                    inputs: {IX: num(0), IY: num(11)},
+                    next: {
+                      block: {
+                        type: 'particles_burst',
+                        fields: {COLOR: '#2563EB'},
+                        inputs: {COUNT: num(10)},
+                      },
+                    },
+                  },
+                },
+              },
+              {
+                type: 'event_whenthisspriteclicked',
+                x: 380,
+                y: 190,
+                next: {
+                  block: {
+                    type: 'physics_impulse',
+                    inputs: {IX: num(2), IY: num(12)},
+                    next: {
+                      block: {
+                        type: 'data_changevariableby',
+                        fields: {VARIABLE: 'bounces'},
+                        inputs: {VALUE: num(1)},
                       },
                     },
                   },

@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "litegraph.js/css/litegraph.css";
 @import "tailwindcss";
 
 @layer base {
@@ -45,7 +46,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Blockly Zelos Studio Theme Polish */
+/* Blockly Multi-Style Polish (Scratch / Microsoft PXT / Normal Blockly) */
 .blocklyToolboxDiv {
   display: none !important;
 }
@@ -53,7 +54,42 @@
 .blocklySvg {
   touch-action: none;
   user-select: none;
+}
+
+[data-blockly-style="scratch"] .blocklySvg,
+[data-blockly-style="scratch"] .blocklyMainBackground {
   background-color: var(--m-soft) !important;
+  fill: var(--m-soft) !important;
+}
+
+[data-blockly-style="scratch"] .blocklyFlyoutBackground {
+  fill: var(--m-soft) !important;
+  fill-opacity: 0.98 !important;
+  stroke: var(--m-border) !important;
+}
+
+[data-blockly-style="pxt"] .blocklySvg,
+[data-blockly-style="pxt"] .blocklyMainBackground {
+  background-color: #EDF2F7 !important;
+  fill: #EDF2F7 !important;
+}
+
+[data-blockly-style="pxt"] .blocklyFlyoutBackground {
+  fill: #334155 !important;
+  fill-opacity: 0.96 !important;
+  stroke: #1E293B !important;
+}
+
+[data-blockly-style="blockly"] .blocklySvg,
+[data-blockly-style="blockly"] .blocklyMainBackground {
+  background-color: #FFFFFF !important;
+  fill: #FFFFFF !important;
+}
+
+[data-blockly-style="blockly"] .blocklyFlyoutBackground {
+  fill: #E2E8F0 !important;
+  fill-opacity: 0.96 !important;
+  stroke: #CBD5E1 !important;
 }
 
 .blocklyDraggable {
@@ -62,17 +98,6 @@
 
 .blocklyDraggable:active {
   cursor: grabbing;
-}
-
-.blocklyFlyoutBackground {
-  fill: var(--m-soft) !important;
-  fill-opacity: 0.98 !important;
-  stroke: var(--m-border) !important;
-}
-
-.blocklyMainBackground {
-  fill: var(--m-soft) !important;
-  stroke: var(--m-border) !important;
 }
 
 .blocklyScrollbarHandle {

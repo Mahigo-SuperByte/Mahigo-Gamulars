@@ -615,7 +615,7 @@ test('MahigoScratchVm executes AI extension blocks, evaluates reporters, and upd
   assert.ok(updatedSub.costumes.length > origCostumesLen);
 });
 
-test('Template catalog generates exactly 500 unique playable project templates across 10 categories', async () => {
+test('Template catalog generates exactly 500 unique playable project templates across 10 categories with real input blocks', async () => {
   const {
     TEMPLATE_CATALOG,
     TEMPLATE_CATEGORIES,
@@ -623,6 +623,33 @@ test('Template catalog generates exactly 500 unique playable project templates a
     buildTemplateProject,
     filterTemplateCatalog,
   } = await import('./template-catalog');
+  const {STARTER_PROJECTS} = await import('./starter-projects');
+
+  const INPUT_BLOCK_TYPES = new Set([
+    'event_whenkeypressed',
+    'event_whenthisspriteclicked',
+    'sensing_keypressed',
+    'sensing_mousedown',
+    'sensing_askandwait',
+  ]);
+
+  function collectBlockTypes(node: unknown, out = new Set<string>()): Set<string> {
+    if (!node || typeof node !== 'object') return out;
+    if (Array.isArray(node)) {
+      for (const item of node) collectBlockTypes(item, out);
+      return out;
+    }
+    const obj = node as Record<string, unknown>;
+    if (typeof obj['type'] === 'string') {
+      out.add(obj['type']);
+    }
+    for (const val of Object.values(obj)) {
+      if (val && typeof val === 'object') {
+        collectBlockTypes(val, out);
+      }
+    }
+    return out;
+  }
 
   assert.equal(TOTAL_TEMPLATE_COUNT, 500);
   assert.equal(TEMPLATE_CATALOG.length, 500);
@@ -639,6 +666,22 @@ test('Template catalog generates exactly 500 unique playable project templates a
     assert.equal(catEntries.length, 50, `Expected 50 templates in category ${cat.id}`);
   }
 
+  // Verify EVERY single one of the 500 templates includes real player input blocks
+  for (const entry of TEMPLATE_CATALOG) {
+    const proj = buildTemplateProject(entry);
+    const blockTypes = collectBlockTypes(proj.targets.map((t) => t.workspaceJson));
+    const hasInput = Array.from(blockTypes).some((t) => INPUT_BLOCK_TYPES.has(t));
+    assert.ok(hasInput, `Template ${entry.id} (${entry.category}) is missing player input blocks`);
+  }
+
+  // Verify every flagship starter project includes real player input blocks
+  for (const starter of STARTER_PROJECTS) {
+    const proj = starter.create();
+    const blockTypes = collectBlockTypes(proj.targets.map((t) => t.workspaceJson));
+    const hasInput = Array.from(blockTypes).some((t) => INPUT_BLOCK_TYPES.has(t));
+    assert.ok(hasInput, `Starter ${starter.id} is missing player input blocks`);
+  }
+
   // Verify building and running 1 sample template from every single category in the VM
   const vm = new MahigoScratchVm();
   for (const cat of TEMPLATE_CATEGORIES) {
@@ -653,6 +696,95 @@ test('Template catalog generates exactly 500 unique playable project templates a
     const snap = vm.getSnapshot();
     assert.ok(snap.sprites.length >= 2);
   }
+});
+
+test('Template catalog games respond to keyboard arrows, spacebar, sprite clicks, and ask prompts in VM', async () => {
+  const {TEMPLATE_CATALOG, buildTemplateProject} = await import('./template-catalog');
+  const vm = new MahigoScratchVm();
+
+  // 1. Arcade game responds to right arrow + spacebar + sprite click
+  const arcadeEntry = TEMPLATE_CATALOG.find((e) => e.category === 'arcade' && e.index > 4);
+  assert.ok(arcadeEntry);
+  vm.loadProject(buildTemplateProject(arcadeEntry));
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+  const heroId = `sprite-hero-${arcadeEntry.index}`;
+  const partnerId = `sprite-partner-${arcadeEntry.index}`;
+  const startHero = vm.getSnapshot().sprites.find((s) => s.id === heroId);
+  assert.ok(startHero);
+  const x0 = startHero.x;
+  vm.setKeyDown('ArrowRight', true);
+  for (let i = 0; i < 6; i++) vm.stepFrame(33);
+  vm.setKeyDown('ArrowRight', false);
+  const movedHero = vm.getSnapshot().sprites.find((s) => s.id === heroId);
+  assert.ok(movedHero && movedHero.x > x0, `Expected arcade hero x (${movedHero?.x}) > ${x0}`);
+  const scoreBefore = Number(vm.getSnapshot().variables['score'] ?? 0);
+  vm.setKeyDown(' ', true);
+  vm.stepFrame(33);
+  vm.setKeyDown(' ', false);
+  const partner = vm.getSnapshot().sprites.find((s) => s.id === partnerId);
+  assert.ok(partner);
+  vm.setPointer(partner.x, partner.y, true);
+  vm.stepFrame(33);
+  vm.setPointer(partner.x, partner.y, false);
+  const scoreAfter = Number(vm.getSnapshot().variables['score'] ?? 0);
+  assert.ok(scoreAfter > scoreBefore, `Expected arcade score (${scoreAfter}) > ${scoreBefore}`);
+
+  // 2. Easy 3D template spawns & spins 3D objects on spacebar + click
+  const simple3dEntry = TEMPLATE_CATALOG.find((e) => e.category === 'simple3d' && e.index > 4);
+  assert.ok(simple3dEntry);
+  vm.loadProject(buildTemplateProject(simple3dEntry));
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+  const objs0 = Number(vm.getSnapshot().variables['objects3D'] ?? 0);
+  vm.setKeyDown(' ', true);
+  vm.stepFrame(33);
+  vm.setKeyDown(' ', false);
+  const objs1 = Number(vm.getSnapshot().variables['objects3D'] ?? 0);
+  assert.ok(objs1 > objs0, `Expected spacebar to spawn 3D shape (${objs1} > ${objs0})`);
+
+  // 3. Music template advances beats on spacebar / up arrow
+  const musicEntry = TEMPLATE_CATALOG.find((e) => e.category === 'music' && e.index > 4);
+  assert.ok(musicEntry);
+  vm.loadProject(buildTemplateProject(musicEntry));
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+  const beats0 = Number(vm.getSnapshot().variables['beats'] ?? 0);
+  vm.setKeyDown(' ', true);
+  vm.setKeyDown('ArrowUp', true);
+  vm.stepFrame(33);
+  vm.setKeyDown(' ', false);
+  vm.setKeyDown('ArrowUp', false);
+  const beats1 = Number(vm.getSnapshot().variables['beats'] ?? 0);
+  assert.ok(beats1 > beats0, `Expected music beats (${beats1}) > ${beats0}`);
+
+  // 4. KudWasm template recomputes Fibonacci on up arrow / spacebar
+  const wasmEntry = TEMPLATE_CATALOG.find((e) => e.category === 'kudwasm' && e.index > 4);
+  assert.ok(wasmEntry);
+  vm.loadProject(buildTemplateProject(wasmEntry));
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+  const input0 = Number(vm.getSnapshot().variables['inputN'] ?? 0);
+  vm.setKeyDown('ArrowUp', true);
+  vm.stepFrame(33);
+  vm.setKeyDown('ArrowUp', false);
+  const input1 = Number(vm.getSnapshot().variables['inputN'] ?? 0);
+  assert.ok(input1 > input0, `Expected inputN (${input1}) > ${input0}`);
+
+  // 5. Quiz template opens ask prompt on sprite click and scores on correct submitAnswer
+  const quizEntry = TEMPLATE_CATALOG.find((e) => e.category === 'quiz' && e.index > 4);
+  assert.ok(quizEntry);
+  vm.loadProject(buildTemplateProject(quizEntry));
+  const quizHero = vm.getSnapshot().sprites.find((s) => s.id === `sprite-hero-${quizEntry.index}`);
+  assert.ok(quizHero);
+  vm.setPointer(quizHero.x, quizHero.y, true);
+  vm.stepFrame(33);
+  vm.setPointer(quizHero.x, quizHero.y, false);
+  assert.ok(vm.getSnapshot().askingPrompt, 'Expected sprite click on quiz hero to open Ask & Wait prompt');
+  vm.submitAnswer('12');
+  await new Promise((r) => setTimeout(r, 10));
+  vm.stepFrame(33);
+  assert.equal(Number(vm.getSnapshot().variables['score'] ?? 0), 10);
 });
 
 test('IndexedDB project store saves, retrieves, lists, estimates bytes, and deletes cleanly', async () => {
@@ -704,6 +836,126 @@ test('IndexedDB project store saves, retrieves, lists, estimates bytes, and dele
   const afterDelete = await idbListProjects();
   assert.equal(afterDelete.length, 0);
 });
+
+test('Blue Flag block definition and Workflow/Coding bridge compile and execute in VM', async () => {
+  const {getAllBlockDefinitions} = await import('./blocks-catalog');
+  const {
+    parseCodeToWorkspace,
+    workflowGraphToWorkspace,
+    workspaceToJavaScript,
+    workspaceToPython,
+    workspaceToWorkflowGraph,
+  } = await import('./code-workflow-bridge');
+
+  // 1. Verify Blue Flag event block wording and SVG color
+  const flagBlock = getAllBlockDefinitions().find((b) => b['type'] === 'event_whenflagclicked');
+  assert.ok(flagBlock);
+  assert.equal(flagBlock['message0'], 'when %1 blue flag clicked');
+  const flagImg = (flagBlock['args0'] as {src?: string}[])[0]?.src ?? '';
+  assert.ok(flagImg.includes('%232563EB') || flagImg.includes('#2563EB'));
+
+  // 2. Python <-> Blockly roundtrip & execution in VM
+  const project = createOceanDasherProject();
+  const sub = project.targets.find((t) => t.name === 'Mahigo Sub');
+  assert.ok(sub);
+  const pySource = workspaceToPython(sub.workspaceJson, sub.name);
+  assert.ok(pySource.includes('@when_blue_flag_clicked'));
+
+  const customPy = `
+@when_blue_flag_clicked
+def on_blue_flag():
+    sprite.go_to(0, 0)
+    score = 77
+    sprite.change_x(40)
+    sprite.say("Blue Flag Python!", 2)
+`;
+  const compiledPy = parseCodeToWorkspace(customPy, 'python');
+  assert.equal(compiledPy.diagnostics.length, 0);
+  assert.equal(compiledPy.hatCount, 1);
+
+  const vm = new MahigoScratchVm();
+  const pyProj = createOceanDasherProject();
+  const pyTarget = pyProj.targets.find((t) => !t.isStage)!;
+  pyTarget.workspaceJson = compiledPy.workspaceJson;
+  vm.loadProject(pyProj);
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+  const pySnap = vm.getSnapshot();
+  assert.equal(pySnap.variables['score'], 77);
+  const pySprite = pySnap.sprites.find((s) => s.id === pyTarget.id);
+  assert.equal(pySprite?.x, 40);
+  assert.equal(pySprite?.sayText, 'Blue Flag Python!');
+
+  // 3. JavaScript <-> Blockly roundtrip & execution in VM
+  const jsSource = workspaceToJavaScript(sub.workspaceJson, sub.name);
+  assert.ok(jsSource.includes('onBlueFlag'));
+
+  const customJs = `
+onBlueFlag(() => {
+  sprite.goTo(10, 20);
+  score = 123;
+  sprite.move(15);
+});
+`;
+  const compiledJs = parseCodeToWorkspace(customJs, 'javascript');
+  assert.equal(compiledJs.diagnostics.length, 0);
+  const jsProj = createOceanDasherProject();
+  const jsTarget = jsProj.targets.find((t) => !t.isStage)!;
+  jsTarget.workspaceJson = compiledJs.workspaceJson;
+  vm.loadProject(jsProj);
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+  const jsSnap = vm.getSnapshot();
+  assert.equal(jsSnap.variables['score'], 123);
+  const jsSprite = jsSnap.sprites.find((s) => s.id === jsTarget.id);
+  assert.equal(jsSprite?.x, 25);
+  assert.equal(jsSprite?.y, 20);
+
+  // 4. Workflow Graph <-> Blockly roundtrip preserves Blue Flag & Forever Loop
+  const graph = workspaceToWorkflowGraph(sub.workspaceJson);
+  assert.ok(graph.nodes.some((n) => n.kind === 'mahigo/blue_flag'));
+  assert.ok(graph.nodes.some((n) => n.kind === 'mahigo/forever'));
+  assert.ok(graph.edges.some((e) => e.sourcePort === 'body'));
+
+  const roundtrippedWs = workflowGraphToWorkspace(graph);
+  const wfProj = createOceanDasherProject();
+  const wfTarget = wfProj.targets.find((t) => !t.isStage)!;
+  wfTarget.workspaceJson = roundtrippedWs;
+  vm.loadProject(wfProj);
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+  vm.stepFrame(33);
+  const wfSprite = vm.getSnapshot().sprites.find((s) => s.id === wfTarget.id);
+  assert.ok(wfSprite);
+
+  // 5. Blockly Style Switch specs & .glory persistence of Blockly, Workflow, and Coding API settings
+  const {getBlocklyStyleSpec} = await import('./blocks-catalog');
+  const scratchSpec = getBlocklyStyleSpec('scratch');
+  const pxtSpec = getBlocklyStyleSpec('pxt');
+  const blocklySpec = getBlocklyStyleSpec('blockly');
+  assert.equal(scratchSpec.renderer, 'zelos');
+  assert.equal(pxtSpec.renderer, 'zelos');
+  assert.equal(blocklySpec.renderer, 'geras');
+  assert.notEqual(scratchSpec.themeName, pxtSpec.themeName);
+  assert.notEqual(pxtSpec.themeName, blocklySpec.themeName);
+  assert.equal(pxtSpec.categoryColors['control'], '#20BF6B');
+  assert.equal(blocklySpec.categoryColors['control'], '#5BA55B');
+
+  const gloryBlob = await exportGloryBlob(project, ['score'], {
+    ...DEFAULT_SCRATCH_ADDONS,
+    blocklyStyle: 'pxt',
+    workflowEngine: 'rete',
+    codingEditor: 'codemirror',
+    codingLanguage: 'javascript',
+  });
+  const imported = await importArchiveBuffer(await gloryBlob.arrayBuffer(), 'ApiSwitch.glory');
+  assert.equal(imported.project.addons?.blocklyStyle, 'pxt');
+  assert.equal(imported.project.addons?.workflowEngine, 'rete');
+  assert.equal(imported.project.addons?.codingEditor, 'codemirror');
+  assert.equal(imported.project.addons?.codingLanguage, 'javascript');
+});
+
+
 
 
 

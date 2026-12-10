@@ -25,11 +25,16 @@ import {StudioService} from '../services/studio.service';
         <div class="flex items-center gap-1.5">
           <button
             type="button"
+            data-testid="run-blue-flag-btn"
             (click)="studio.runGreenFlag()"
-            aria-label="Run Green Flag"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--m-primary)] hover:bg-[var(--m-primary-hover)] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            aria-label="Run Blue Flag"
+            title="When Blue Flag Clicked (Run)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs border border-blue-400/50"
           >
-            <span class="material-icons text-[15px]" aria-hidden="true">flag</span>
+            <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+              <path d="M5 3v18" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+              <path d="M6 4l13 3.8-13 4.7z" fill="#93C5FD" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round" />
+            </svg>
             <span>Run</span>
           </button>
 

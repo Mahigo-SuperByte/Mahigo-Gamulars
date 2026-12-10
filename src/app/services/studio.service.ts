@@ -1,15 +1,20 @@
 import {Injectable, PLATFORM_ID, computed, inject, signal} from '@angular/core';
 import {isPlatformBrowser} from '@angular/common';
 import {
+  BlocklyStyleId,
+  CodingEditorId,
+  CodingLanguageId,
   CostumeAsset,
   CustomApiDef,
   DEFAULT_SCRATCH_ADDONS,
   ExtensionId,
   MahigoProject,
   MahigoThemeId,
+  ProgrammingViewMode,
   ProjectTarget,
   ScratchAddonsConfig,
   SoundAsset,
+  WorkflowEngineId,
 } from '../engine/types';
 import {
   BUILTIN_BACKDROPS,
@@ -51,6 +56,7 @@ export class StudioService {
   readonly selectedTargetId = signal<string>('sprite-sub');
   readonly activeCategoryId = signal<string>('motion');
   readonly activeEditorTab = signal<EditorTab>('code');
+  readonly programmingMode = signal<ProgrammingViewMode>('blocks');
   readonly extensionsModalOpen = signal<boolean>(false);
   readonly addonsModalOpen = signal<boolean>(false);
   readonly aiModalOpen = signal<boolean>(false);
@@ -376,8 +382,76 @@ export class StudioService {
     this.showNotice(`Applied "${def.shortLabel}" theme to UI, costumes, sprites & sounds`);
   }
 
+  setProgrammingMode(mode: ProgrammingViewMode): void {
+    this.programmingMode.set(mode);
+  }
+
+  setWorkflowEngine(engine: WorkflowEngineId): void {
+    if (this.addons().workflowEngine === engine) return;
+    const next: ScratchAddonsConfig = {
+      ...this.addons(),
+      workflowEngine: engine,
+    };
+    this.addons.set(next);
+    this.vm.setAddons(next);
+    this.project.update((p) => ({...p, addons: next}));
+    this.showNotice(
+      engine === 'rete' ? 'Workflow API switched to Rete.js v2' : 'Workflow API switched to LiteGraph.js',
+    );
+  }
+
+  setCodingEditor(editor: CodingEditorId): void {
+    if (this.addons().codingEditor === editor) return;
+    const next: ScratchAddonsConfig = {
+      ...this.addons(),
+      codingEditor: editor,
+    };
+    this.addons.set(next);
+    this.vm.setAddons(next);
+    this.project.update((p) => ({...p, addons: next}));
+    this.showNotice(
+      editor === 'codemirror' ? 'Coding API switched to CodeMirror 6' : 'Coding API switched to Monaco Editor',
+    );
+  }
+
+  setCodingLanguage(language: CodingLanguageId): void {
+    if (this.addons().codingLanguage === language) return;
+    const next: ScratchAddonsConfig = {
+      ...this.addons(),
+      codingLanguage: language,
+    };
+    this.addons.set(next);
+    this.vm.setAddons(next);
+    this.project.update((p) => ({...p, addons: next}));
+    this.showNotice(
+      language === 'javascript' ? 'Coding language set to JavaScript' : 'Coding language set to Python',
+    );
+  }
+
+  setBlocklyStyle(style: BlocklyStyleId): void {
+    if (this.addons().blocklyStyle === style) return;
+    const next: ScratchAddonsConfig = {
+      ...this.addons(),
+      blocklyStyle: style,
+    };
+    this.addons.set(next);
+    this.vm.setAddons(next);
+    this.project.update((p) => ({...p, addons: next}));
+    const label =
+      style === 'pxt' ? 'Microsoft PXT (MakeCode)' : style === 'blockly' ? 'Normal Blockly (Geras)' : 'Default Scratch (Zelos)';
+    this.showNotice(`Blockly style switched to ${label}`);
+  }
+
   toggleAddon(key: keyof ScratchAddonsConfig): void {
-    if (key === 'theme') return;
+    if (
+      key === 'theme' ||
+      key === 'blocklyStyle' ||
+      key === 'workflowEngine' ||
+      key === 'codingEditor' ||
+      key === 'codingLanguage'
+    ) {
+      return;
+    }
     const next = {...this.addons(), [key]: !this.addons()[key]};
     this.addons.set(next);
     this.vm.setAddons(next);
@@ -386,7 +460,8 @@ export class StudioService {
   }
 
   applyAddonPreset(preset: 'performance' | 'defaults'): void {
-    const currentTheme = this.addons().theme ?? 'azure';
+    const current = this.addons();
+    const currentTheme = current.theme ?? 'azure';
     const next: ScratchAddonsConfig =
       preset === 'performance'
         ? {
@@ -394,11 +469,15 @@ export class StudioService {
             interpolation: true,
             infiniteClones: true,
             removeFencing: false,
-            stageGrid: this.addons().stageGrid,
+            stageGrid: current.stageGrid,
             crispPen: true,
             wasdToArrows: true,
             webglRenderer: true,
             theme: currentTheme,
+            blocklyStyle: current.blocklyStyle ?? 'scratch',
+            workflowEngine: current.workflowEngine,
+            codingEditor: current.codingEditor,
+            codingLanguage: current.codingLanguage,
           }
         : {...DEFAULT_SCRATCH_ADDONS};
 

@@ -4,6 +4,7 @@ import {AddonsModalComponent} from './components/addons-modal.component';
 import {AiModalComponent} from './components/ai-modal.component';
 import {AuthModalComponent} from './components/auth-modal.component';
 import {BlocklyEditorComponent} from './components/blockly-editor.component';
+import {CodeEditorComponent} from './components/code-editor.component';
 import {CostumesSoundsPanelComponent} from './components/costumes-sounds-panel.component';
 import {CustomApiPanelComponent} from './components/custom-api-panel.component';
 import {EsrbBadgeComponent} from './components/esrb-badge.component';
@@ -14,6 +15,7 @@ import {SpritePanelComponent} from './components/sprite-panel.component';
 import {StageCanvasComponent} from './components/stage-canvas.component';
 import {TemplateBrowserModalComponent} from './components/template-browser-modal.component';
 import {TitleScreenComponent} from './components/title-screen.component';
+import {WorkflowEditorComponent} from './components/workflow-editor.component';
 import {TOTAL_TEMPLATE_COUNT} from './engine/template-catalog';
 import {AuthService} from './services/auth.service';
 import {EditorTab, StudioService} from './services/studio.service';
@@ -25,6 +27,8 @@ import {EditorTab, StudioService} from './services/studio.service';
     FormsModule,
     TitleScreenComponent,
     BlocklyEditorComponent,
+    WorkflowEditorComponent,
+    CodeEditorComponent,
     StageCanvasComponent,
     SpritePanelComponent,
     ExtensionModalComponent,
@@ -170,9 +174,10 @@ import {EditorTab, StudioService} from './services/studio.service';
               data-testid="open-addons-btn"
               (click)="studio.addonsModalOpen.set(true)"
               class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-[11px] font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
+              title="Settings: Workflow API, Coding API, Themes & Addons"
             >
-              <span class="material-icons text-[14px]" aria-hidden="true">tune</span>
-              <span>Addons</span>
+              <span class="material-icons text-[14px]" aria-hidden="true">settings</span>
+              <span>Settings</span>
             </button>
 
             <label class="cursor-pointer inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-[11px] font-semibold text-white transition-colors whitespace-nowrap">
@@ -280,7 +285,131 @@ import {EditorTab, StudioService} from './services/studio.service';
           >
             @switch (studio.activeEditorTab()) {
               @case ('code') {
-                <app-blockly-editor class="flex-1 block" />
+                <div class="flex flex-col flex-1 gap-2 min-h-0">
+                  <!-- Programming Mode Switch: Workflow | Blocks | Coding -->
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--m-surface)] border border-[var(--m-border)] shadow-xs">
+                    <div
+                      role="group"
+                      aria-label="Programming mode switch"
+                      class="inline-flex items-center gap-1 bg-[var(--m-soft)] p-1 rounded-lg border border-[var(--m-border)]"
+                    >
+                      <button
+                        type="button"
+                        data-testid="mode-switch-workflow"
+                        (click)="studio.setProgrammingMode('workflow')"
+                        [attr.aria-pressed]="studio.programmingMode() === 'workflow'"
+                        [class]="
+                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ' +
+                          (studio.programmingMode() === 'workflow'
+                            ? 'bg-[var(--m-primary)] text-white shadow-xs'
+                            : 'text-[var(--m-muted)] hover:text-[var(--m-ink)] hover:bg-white')
+                        "
+                      >
+                        <span class="material-icons text-[15px]" aria-hidden="true">hub</span>
+                        <span>Workflow</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="mode-switch-blocks"
+                        (click)="studio.setProgrammingMode('blocks')"
+                        [attr.aria-pressed]="studio.programmingMode() === 'blocks'"
+                        [class]="
+                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ' +
+                          (studio.programmingMode() === 'blocks'
+                            ? 'bg-[var(--m-primary)] text-white shadow-xs'
+                            : 'text-[var(--m-muted)] hover:text-[var(--m-ink)] hover:bg-white')
+                        "
+                      >
+                        <span class="material-icons text-[15px]" aria-hidden="true">extension</span>
+                        <span>Blocks</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="mode-switch-coding"
+                        (click)="studio.setProgrammingMode('coding')"
+                        [attr.aria-pressed]="studio.programmingMode() === 'coding'"
+                        [class]="
+                          'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ' +
+                          (studio.programmingMode() === 'coding'
+                            ? 'bg-[var(--m-primary)] text-white shadow-xs'
+                            : 'text-[var(--m-muted)] hover:text-[var(--m-ink)] hover:bg-white')
+                        "
+                      >
+                        <span class="material-icons text-[15px]" aria-hidden="true">code</span>
+                        <span>Coding</span>
+                      </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                      @if (studio.programmingMode() === 'workflow') {
+                        <span class="text-[11px] font-semibold text-[var(--m-muted)]">
+                          API:
+                          <strong class="text-[var(--m-ink)]">
+                            {{ studio.addons().workflowEngine === 'rete' ? 'Rete.js' : 'LiteGraph.js' }}
+                          </strong>
+                        </span>
+                      } @else if (studio.programmingMode() === 'coding') {
+                        <span class="text-[11px] font-semibold text-[var(--m-muted)]">
+                          API:
+                          <strong class="text-[var(--m-ink)]">
+                            {{ studio.addons().codingEditor === 'codemirror' ? 'CodeMirror' : 'Monaco' }}
+                            ({{ studio.addons().codingLanguage === 'javascript' ? 'JS' : 'Python' }})
+                          </strong>
+                        </span>
+                      } @else {
+                        <span class="text-[11px] font-semibold text-[var(--m-muted)]">
+                          Style:
+                          <strong class="text-blue-600" data-testid="active-blockly-style-label">
+                            {{
+                              studio.addons().blocklyStyle === 'pxt'
+                                ? 'Microsoft PXT'
+                                : studio.addons().blocklyStyle === 'blockly'
+                                  ? 'Normal Blockly'
+                                  : 'Default Scratch'
+                            }}
+                          </strong>
+                        </span>
+                      }
+
+                      <button
+                        type="button"
+                        data-testid="code-bar-settings-btn"
+                        (click)="studio.addonsModalOpen.set(true)"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--m-tint)] hover:bg-[var(--m-tint-strong)] border border-[var(--m-border-strong)] text-[11px] font-bold text-[var(--m-primary-hover)] cursor-pointer"
+                        title="Open Settings to switch Workflow & Coding APIs"
+                      >
+                        <span class="material-icons text-[14px]" aria-hidden="true">tune</span>
+                        <span>API Settings</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="studio.toggleMaximizeCode()"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-[var(--m-tint)] border border-[var(--m-border-strong)] text-[11px] font-bold text-[var(--m-ink)] cursor-pointer"
+                        [title]="studio.workspaceLayout() === 'largest' ? 'Restore Standard Split' : 'Make Workspace Largest'"
+                      >
+                        <span class="material-icons text-[14px]" aria-hidden="true">
+                          {{ studio.workspaceLayout() === 'largest' ? 'close_fullscreen' : 'fullscreen' }}
+                        </span>
+                        <span>{{ studio.workspaceLayout() === 'largest' ? 'Split' : 'Largest' }}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  @switch (studio.programmingMode()) {
+                    @case ('workflow') {
+                      <app-workflow-editor class="flex-1 block min-h-0" />
+                    }
+                    @case ('coding') {
+                      <app-code-editor class="flex-1 block min-h-0" />
+                    }
+                    @default {
+                      <app-blockly-editor class="flex-1 block min-h-0" />
+                    }
+                  }
+                </div>
               }
               @case ('costumes') {
                 <app-costumes-sounds-panel mode="costumes" class="flex-1 block" />

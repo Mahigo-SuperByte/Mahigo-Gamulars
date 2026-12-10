@@ -16,16 +16,18 @@ import {isPlatformBrowser} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import type * as BlocklyTypes from 'blockly';
 import {
-  BLOCKLY_THEME_CONFIG,
+  BlocklyStyleSpec,
   CategoryMeta,
   buildFlyoutContents,
   getAllBlockDefinitions,
+  getBlocklyStyleSpec,
   getVisibleCategories,
 } from '../engine/blocks-catalog';
+import {BlocklyStyleId} from '../engine/types';
 import {StudioService} from '../services/studio.service';
 
 let globalBlocksRegistered = false;
-let globalMahigoTheme: BlocklyTypes.Theme | null = null;
+const globalBlocklyThemes = new Map<string, BlocklyTypes.Theme>();
 
 @Component({
   selector: 'app-blockly-editor',
@@ -33,40 +35,78 @@ let globalMahigoTheme: BlocklyTypes.Theme | null = null;
   imports: [FormsModule],
   template: `
     <div
+      [attr.data-blockly-style]="styleSpec().id"
       [class]="
         'flex h-full bg-[var(--m-surface)] rounded-xl border border-[var(--m-border)] overflow-hidden transition-all ' +
         (studio.workspaceLayout() === 'largest' ? 'min-h-[calc(100vh-130px)] shadow-md' : 'min-h-[520px] lg:min-h-[580px]')
       "
     >
-      <!-- Scratch-Style Category Rail (Theme-Aware + Color Dots) -->
+      <!-- Category Rail (Adapts to Default Scratch / Microsoft PXT / Normal Blockly) -->
       <nav
         aria-label="Block categories"
-        class="w-[152px] shrink-0 bg-[var(--m-soft)] border-r border-[var(--m-border)] flex flex-col justify-between overflow-y-auto"
+        [class]="
+          'w-[152px] shrink-0 border-r flex flex-col justify-between overflow-y-auto transition-colors ' +
+          (styleSpec().id === 'pxt'
+            ? 'bg-[#1E293B] border-slate-700'
+            : styleSpec().id === 'blockly'
+              ? 'bg-[#F1F5F9] border-slate-300'
+              : 'bg-[var(--m-soft)] border-[var(--m-border)]')
+        "
       >
         <div class="p-2 space-y-1">
           @for (cat of categories(); track cat.id) {
+            @let catColor = getCategoryColor(cat);
+            @let isSelected = studio.activeCategoryId() === cat.id;
             <button
               type="button"
               (click)="selectCategory(cat)"
-              [attr.aria-pressed]="studio.activeCategoryId() === cat.id"
+              [attr.aria-pressed]="isSelected"
+              [style.border-left-color]="styleSpec().id === 'pxt' ? catColor : null"
               [class]="
-                'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ' +
-                (studio.activeCategoryId() === cat.id
-                  ? 'bg-[var(--m-tint-strong)] text-[var(--m-ink)]'
-                  : 'text-[var(--m-muted)] hover:bg-[var(--m-tint)]')
+                styleSpec().id === 'pxt'
+                  ? 'w-full flex items-center gap-2 px-2.5 py-2 rounded-r-md border-l-4 text-left text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ' +
+                    (isSelected ? 'bg-slate-700 text-white' : 'text-slate-200 hover:bg-slate-800')
+                  : styleSpec().id === 'blockly'
+                    ? 'w-full flex items-center gap-2 px-2 py-2 rounded-sm text-left text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ' +
+                      (isSelected ? 'bg-slate-300/80 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-200/70')
+                    : 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ' +
+                      (isSelected ? 'bg-[var(--m-tint-strong)] text-[var(--m-ink)]' : 'text-[var(--m-muted)] hover:bg-[var(--m-tint)]')
               "
             >
-              <span
-                class="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15"
-                [style.background-color]="cat.color"
-                aria-hidden="true"
-              ></span>
+              @if (styleSpec().id === 'pxt') {
+                <span
+                  class="w-2 h-2 rounded-xs shrink-0"
+                  [style.background-color]="catColor"
+                  aria-hidden="true"
+                ></span>
+              } @else if (styleSpec().id === 'blockly') {
+                <span
+                  class="w-2.5 h-4 rounded-xs shrink-0 border border-black/15"
+                  [style.background-color]="catColor"
+                  aria-hidden="true"
+                ></span>
+              } @else {
+                <span
+                  class="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15"
+                  [style.background-color]="catColor"
+                  aria-hidden="true"
+                ></span>
+              }
               <span class="truncate">{{ cat.name }}</span>
             </button>
           }
         </div>
 
-        <div class="p-2 border-t border-[var(--m-border)] bg-[var(--m-tint)]">
+        <div
+          [class]="
+            'p-2 border-t ' +
+            (styleSpec().id === 'pxt'
+              ? 'border-slate-700 bg-slate-800/80'
+              : styleSpec().id === 'blockly'
+                ? 'border-slate-300 bg-slate-200/70'
+                : 'border-[var(--m-border)] bg-[var(--m-tint)]')
+          "
+        >
           <button
             type="button"
             (click)="studio.extensionsModalOpen.set(true)"
@@ -221,7 +261,10 @@ let globalMahigoTheme: BlocklyTypes.Theme | null = null;
         <div
           #blocklyHost
           data-testid="blockly-workspace"
-          class="flex-1 w-full h-full min-h-[460px] bg-[var(--m-soft)]"
+          [attr.data-blockly-style]="styleSpec().id"
+          [attr.data-blockly-renderer]="styleSpec().renderer"
+          class="flex-1 w-full h-full min-h-[460px]"
+          [style.background-color]="styleSpec().workspaceBg"
         ></div>
 
         <!-- Inline Creator Dialog (Variable / List / My Block) -->
@@ -305,6 +348,8 @@ export class BlocklyEditorComponent implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly categories = computed(() => getVisibleCategories(this.studio.activeExtensions()));
+  readonly activeStyleId = computed<BlocklyStyleId>(() => this.studio.addons().blocklyStyle ?? 'scratch');
+  readonly styleSpec = computed<BlocklyStyleSpec>(() => getBlocklyStyleSpec(this.activeStyleId()));
   readonly flyoutMeta = computed(() => {
     const p = this.studio.project();
     return {
@@ -327,11 +372,20 @@ export class BlocklyEditorComponent implements OnDestroy {
   private lastLoadedToken = -1;
   private lastLoadedTargetId = '';
   private lastFlyoutKey = '';
+  private injectedStyleId: BlocklyStyleId | null = null;
 
   constructor() {
     afterNextRender(() => {
       if (isPlatformBrowser(this.platformId)) {
         this.initBlockly();
+      }
+    });
+
+    // Re-inject Blockly workspace cleanly whenever Blockly style (Scratch / PXT / Normal Blockly) switches
+    effect(() => {
+      const styleId = this.activeStyleId();
+      if (this.Blockly && this.injectedStyleId && styleId !== this.injectedStyleId) {
+        this.injectWorkspaceWithStyle(this.Blockly, styleId);
       }
     });
 
@@ -357,7 +411,7 @@ export class BlocklyEditorComponent implements OnDestroy {
       if (this.workspace && this.Blockly) {
         const cat = meta.cats.find((c) => c.id === meta.catId) ?? meta.cats[0];
         if (cat) {
-          const key = `${cat.id}::${meta.varNames.join(',')}::${meta.listNames.join(',')}::${meta.procNames.join(',')}`;
+          const key = `${this.injectedStyleId ?? 'scratch'}::${cat.id}::${meta.varNames.join(',')}::${meta.listNames.join(',')}::${meta.procNames.join(',')}`;
           if (key !== this.lastFlyoutKey) {
             this.lastFlyoutKey = key;
             this.showCategoryFlyout(cat, meta.varNames, meta.listNames, meta.procNames);
@@ -376,6 +430,10 @@ export class BlocklyEditorComponent implements OnDestroy {
     });
   }
 
+  getCategoryColor(cat: CategoryMeta): string {
+    return this.styleSpec().categoryColors[cat.id] ?? cat.color;
+  }
+
   private async initBlockly(): Promise<void> {
     if (!this.blocklyHost) return;
     const BlocklyModule = await import('blockly');
@@ -391,20 +449,44 @@ export class BlocklyEditorComponent implements OnDestroy {
       }
     }
 
-    const theme =
-      globalMahigoTheme ??
-      (globalMahigoTheme = BlocklyModule.Theme.defineTheme('mahigoBlue', BLOCKLY_THEME_CONFIG));
+    this.injectWorkspaceWithStyle(BlocklyModule, untracked(() => this.activeStyleId()));
 
-    const initialCat = this.categories()[0];
-    const proj = this.studio.project();
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.workspace && this.Blockly) {
+        this.Blockly.svgResize(this.workspace);
+      }
+    });
+    this.resizeObserver.observe(this.blocklyHost.nativeElement);
+  }
+
+  private injectWorkspaceWithStyle(BlocklyModule: typeof BlocklyTypes, styleId: BlocklyStyleId): void {
+    if (!this.blocklyHost) return;
+    const spec = getBlocklyStyleSpec(styleId);
+    this.injectedStyleId = styleId;
+
+    if (this.workspace) {
+      this.workspace.dispose();
+      this.workspace = null;
+    }
+
+    let theme = globalBlocklyThemes.get(spec.themeName);
+    if (!theme) {
+      theme = BlocklyModule.Theme.defineTheme(spec.themeName, spec.themeConfig);
+      globalBlocklyThemes.set(spec.themeName, theme);
+    }
+
+    const cats = untracked(() => this.categories());
+    const activeCatId = untracked(() => this.studio.activeCategoryId());
+    const initialCat = cats.find((c) => c.id === activeCatId) ?? cats[0];
+    const proj = untracked(() => this.studio.project());
     const varNames = proj.variables.map((v) => v.name);
     const listNames = proj.lists.map((l) => l.name);
     const procNames = proj.customProcedures.map((p) => p.name);
     const initialFlyout = buildFlyoutContents(initialCat, varNames, listNames, procNames);
-    this.lastFlyoutKey = `${initialCat.id}::${varNames.join(',')}::${listNames.join(',')}::${procNames.join(',')}`;
+    this.lastFlyoutKey = `${styleId}::${initialCat.id}::${varNames.join(',')}::${listNames.join(',')}::${procNames.join(',')}`;
 
     this.workspace = BlocklyModule.inject(this.blocklyHost.nativeElement, {
-      renderer: 'zelos',
+      renderer: spec.renderer,
       theme,
       toolbox: {
         kind: 'flyoutToolbox',
@@ -413,17 +495,12 @@ export class BlocklyEditorComponent implements OnDestroy {
       zoom: {
         controls: false,
         wheel: true,
-        startScale: 0.78,
+        startScale: styleId === 'blockly' ? 0.84 : 0.78,
         maxScale: 1.5,
         minScale: 0.45,
         scaleSpeed: 1.12,
       },
-      grid: {
-        spacing: 24,
-        length: 2,
-        colour: '#DBEAFE',
-        snap: true,
-      },
+      grid: spec.grid,
       trashcan: true,
       move: {
         scrollbars: {
@@ -451,13 +528,6 @@ export class BlocklyEditorComponent implements OnDestroy {
     if (target) {
       this.loadTargetIntoWorkspace(target.workspaceJson);
     }
-
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.workspace && this.Blockly) {
-        this.Blockly.svgResize(this.workspace);
-      }
-    });
-    this.resizeObserver.observe(this.blocklyHost.nativeElement);
   }
 
   private loadTargetIntoWorkspace(workspaceJson: Record<string, unknown>): void {
