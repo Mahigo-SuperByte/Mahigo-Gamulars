@@ -45,7 +45,7 @@ interface WindowWithMonaco extends Window {
             data-testid="coding-active-editor"
             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-600/20 border border-blue-500/40 text-blue-300 text-xs font-bold"
           >
-            <mat-icon class="text-[15px] !w-4 !h-4 leading-none">code</mat-icon>
+            <mat-icon class="!text-[16px] !w-[18px] !h-[18px] shrink-0 leading-none">code</mat-icon>
             <span>{{ activeEditor() === 'monaco' ? 'Monaco Editor' : 'CodeMirror 6' }}</span>
           </span>
 

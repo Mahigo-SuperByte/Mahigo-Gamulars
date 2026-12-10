@@ -536,7 +536,9 @@ export class WorkflowEditorComponent implements OnDestroy {
           }
         }
 
-        this.size = this.computeSize([215, Math.max(76, 48 + tpl.params.length * 26)]);
+        const computed = this.computeSize([215, Math.max(76, 48 + tpl.params.length * 26)]);
+        const minTitleWidth = Math.max(215, tpl.title.length * 8.5 + 36);
+        this.size = [Math.max(computed[0], minTitleWidth), Math.max(computed[1], 76)];
       }
       MahigoLgNode.title = tpl.title;
       return MahigoLgNode;
@@ -552,7 +554,7 @@ export class WorkflowEditorComponent implements OnDestroy {
       this.bgcolor = '#1E293B';
       this.addInput('in', 'mahigo_flow');
       this.addOutput('out', 'mahigo_flow');
-      this.size = [200, 62];
+      this.size = [215, 62];
     }
     RawBlockLgNode.title = 'Custom Block';
     LiteGraph.registerNodeType('mahigo/raw_block', RawBlockLgNode);
@@ -579,6 +581,8 @@ export class WorkflowEditorComponent implements OnDestroy {
           }
         });
       }
+      const minW = Math.max(215, (n.title?.length ?? 10) * 8.5 + 36);
+      lgNode.size = [Math.max(lgNode.size?.[0] ?? 215, minW), lgNode.size?.[1] ?? 76];
       this.lgGraph.add(lgNode);
       idToLgNode.set(n.id, lgNode);
     }
