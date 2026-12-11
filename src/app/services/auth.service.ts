@@ -26,7 +26,7 @@ export class AuthService {
 
   readonly authModalOpen = signal<boolean>(false);
   readonly saveModalOpen = signal<boolean>(false);
-  readonly activeTab = signal<'signin' | 'signup' | 'projects'>('signin');
+  readonly activeTab = signal<'signin' | 'signup' | 'projects' | 'community'>('signin');
 
   readonly savedProjects = signal<SavedProjectSummary[]>([]);
   readonly totalIndexedDbBytes = computed(() =>
@@ -110,7 +110,7 @@ export class AuthService {
     this.currentUser.set(user);
   }
 
-  openAuthModal(tab: 'signin' | 'signup' | 'projects' = 'signin'): void {
+  openAuthModal(tab: 'signin' | 'signup' | 'projects' | 'community' = 'signin'): void {
     this.activeTab.set(tab);
     this.errorMsg.set(null);
     this.successMsg.set(null);

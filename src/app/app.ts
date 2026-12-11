@@ -205,6 +205,18 @@ import {EditorTab, StudioService} from './services/studio.service';
               <span>Save</span>
             </button>
 
+            <!-- Online Showcase & Publish Button -->
+            <button
+              type="button"
+              (click)="auth.openAuthModal('community')"
+              data-testid="header-publish-online-btn"
+              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-white text-[11px] font-bold transition-colors cursor-pointer shadow-xs whitespace-nowrap"
+              title="Publish project to Online Community Server"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">public</span>
+              <span>Online Showcase</span>
+            </button>
+
             <!-- Auth Sign In / User Profile Button -->
             @if (auth.currentUser(); as user) {
               <button

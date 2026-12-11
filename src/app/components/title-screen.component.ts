@@ -61,6 +61,16 @@ import {StudioService} from '../services/studio.service';
             </button>
           }
 
+          <button
+            type="button"
+            (click)="auth.openAuthModal('community')"
+            data-testid="title-community-showcase-btn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span class="material-icons text-[18px]" aria-hidden="true">public</span>
+            <span>Online Server Showcase</span>
+          </button>
+
           <label
             class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0"
           >

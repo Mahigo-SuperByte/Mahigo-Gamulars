@@ -5,8 +5,11 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {createServer} from 'node:http';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {WebSocket, WebSocketServer} from 'ws';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -14,7 +17,7 @@ const app = express();
 app.set('trust proxy', true);
 const angularApp = new AngularNodeAppEngine();
 
-app.use(express.json({limit: '2mb'}));
+app.use(express.json({limit: '8mb'}));
 
 app.get('/healthz', (_req, res) => {
   res.status(200).json({ok: true});
@@ -221,7 +224,7 @@ app.get('/api/mahigo/ai/image', async (req, res) => {
 });
 
 // ==========================================
-// MAHIGO USER AUTH & CLOUD PROJECT STORAGE
+// MAHIGO USER AUTH, CLOUD STORAGE & WEBSOCKET SERVER
 // ==========================================
 interface UserAccount {
   id: string;
@@ -245,12 +248,91 @@ interface SavedProjectRecord {
   projectJson: unknown;
 }
 
+interface PublishedProjectRecord {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  author: string;
+  authorAvatar?: string;
+  targetsCount: number;
+  publishedAt: number;
+  updatedAt: number;
+  thumbnailSvg?: string;
+  likes: number;
+  views: number;
+  tags: string[];
+  projectJson: unknown;
+}
+
+const DATA_DIR = resolve(process.cwd(), '.data');
+const USERS_FILE = resolve(DATA_DIR, 'user_accounts.json');
+const PROJECTS_FILE = resolve(DATA_DIR, 'account_projects.json');
+const PUBLISHED_FILE = resolve(DATA_DIR, 'published_projects.json');
+
 const memoryUsers = new Map<string, UserAccount>();
 const memoryPasswords = new Map<string, string>(); // userId -> password
 const memoryTokens = new Map<string, string>(); // token -> userId
 const memoryProjects = new Map<string, SavedProjectRecord>();
+const publishedProjects = new Map<string, PublishedProjectRecord>();
 
-// Seed default demo user
+// Ensure disk storage directory
+function ensureDataDir(): void {
+  try {
+    if (!existsSync(DATA_DIR)) {
+      mkdirSync(DATA_DIR, {recursive: true});
+    }
+  } catch {
+    // fallback
+  }
+}
+
+function saveToDisk(): void {
+  try {
+    ensureDataDir();
+    const usersArr = [...memoryUsers.values()];
+    const passArr = [...memoryPasswords.entries()];
+    writeFileSync(USERS_FILE, JSON.stringify({users: usersArr, passwords: passArr}, null, 2), 'utf-8');
+    writeFileSync(PROJECTS_FILE, JSON.stringify([...memoryProjects.values()], null, 2), 'utf-8');
+    writeFileSync(PUBLISHED_FILE, JSON.stringify([...publishedProjects.values()], null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to save persistent projects to disk:', err);
+  }
+}
+
+function loadFromDisk(): void {
+  try {
+    ensureDataDir();
+    if (existsSync(USERS_FILE)) {
+      const parsed = JSON.parse(readFileSync(USERS_FILE, 'utf-8'));
+      if (Array.isArray(parsed?.users)) {
+        for (const u of parsed.users) memoryUsers.set(u.id, u);
+      }
+      if (Array.isArray(parsed?.passwords)) {
+        for (const [uid, pass] of parsed.passwords) memoryPasswords.set(uid, pass);
+      }
+    }
+    if (existsSync(PROJECTS_FILE)) {
+      const parsed = JSON.parse(readFileSync(PROJECTS_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        for (const p of parsed) memoryProjects.set(p.id, p);
+      }
+    }
+    if (existsSync(PUBLISHED_FILE)) {
+      const parsed = JSON.parse(readFileSync(PUBLISHED_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        for (const pub of parsed) publishedProjects.set(pub.id, pub);
+      }
+    }
+  } catch (err) {
+    console.error('Failed to load persistent projects from disk:', err);
+  }
+}
+
+// Initial load
+loadFromDisk();
+
+// Seed default demo user if not present
 const defaultUser: UserAccount = {
   id: 'user_mahigo_maker',
   username: 'MahigoMaker',
@@ -259,9 +341,175 @@ const defaultUser: UserAccount = {
   bio: 'Mahigo Gamulars Senior Game Creator',
   createdAt: Date.now() - 86400000 * 7,
 };
-memoryUsers.set(defaultUser.id, defaultUser);
-memoryPasswords.set(defaultUser.id, 'mahigo123');
+if (!memoryUsers.has(defaultUser.id)) {
+  memoryUsers.set(defaultUser.id, defaultUser);
+  memoryPasswords.set(defaultUser.id, 'mahigo123');
+}
 memoryTokens.set('token_demo_mahigo', defaultUser.id);
+
+// Seed featured community published projects if none exist
+if (publishedProjects.size === 0) {
+  const seedDemo = (
+    id: string,
+    title: string,
+    desc: string,
+    author: string,
+    avatar: string,
+    tags: string[],
+    likes: number,
+  ) => {
+    publishedProjects.set(id, {
+      id,
+      userId: 'user_mahigo_maker',
+      title,
+      description: desc,
+      author,
+      authorAvatar: avatar,
+      targetsCount: 4,
+      publishedAt: Date.now() - 3600000 * 24,
+      updatedAt: Date.now() - 3600000 * 4,
+      likes,
+      views: likes * 4 + 18,
+      tags,
+      thumbnailSvg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;background:#0F172A">
+        <defs><linearGradient id="bg_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E3A8A"/><stop offset="100%" stop-color="#2563EB"/></linearGradient></defs>
+        <rect width="240" height="80" fill="url(#bg_${id})"/>
+        <circle cx="120" cy="34" r="16" fill="#38BDF8" opacity="0.35"/>
+        <polygon points="120,20 125,32 137,32 127,39 130,50 120,43 110,50 113,39 103,32 115,32" fill="#FFFFFF"/>
+        <text x="120" y="68" font-family="sans-serif" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">${title.slice(0, 20)}</text>
+        <text x="230" y="16" font-family="sans-serif" font-size="9" font-weight="bold" fill="#BAE6FD" text-anchor="end">${author}</text>
+      </svg>`,
+      projectJson: {
+        id,
+        title,
+        author,
+        publisher: 'Mahigo Gamulars',
+        description: desc,
+        activeExtensions: ['pen', 'particles'],
+        variables: [
+          {id: 'v_score', name: 'score', value: 0, visible: true},
+          {id: 'v_lives', name: 'lives', value: 3, visible: true},
+        ],
+        lists: [],
+        customProcedures: [],
+        customApis: [],
+        targets: [
+          {
+            id: 'stage',
+            name: 'Stage',
+            isStage: true,
+            x: 0,
+            y: 0,
+            direction: 90,
+            size: 100,
+            visible: true,
+            draggable: false,
+            rotationStyle: 'all around',
+            currentCostume: 0,
+            costumes: [
+              {
+                id: 'bg-1',
+                name: 'Stage Background',
+                dataFormat: 'svg',
+                dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="%230F172A"/></svg>',
+                width: 480,
+                height: 360,
+                rotationCenterX: 240,
+                rotationCenterY: 180,
+              },
+            ],
+            sounds: [],
+            volume: 100,
+            layerOrder: 0,
+            workspaceJson: {blocks: {languageVersion: 0, blocks: []}},
+          },
+          {
+            id: 'sprite-hero',
+            name: 'Hero',
+            isStage: false,
+            x: 0,
+            y: 0,
+            direction: 90,
+            size: 95,
+            visible: true,
+            draggable: false,
+            rotationStyle: 'left-right',
+            currentCostume: 0,
+            costumes: [
+              {
+                id: 'c-hero',
+                name: 'Hero',
+                dataFormat: 'svg',
+                dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="28" fill="%232563EB"/></svg>',
+                width: 64,
+                height: 64,
+                rotationCenterX: 32,
+                rotationCenterY: 32,
+              },
+            ],
+            sounds: [],
+            volume: 100,
+            layerOrder: 1,
+            workspaceJson: {
+              blocks: {
+                languageVersion: 0,
+                blocks: [
+                  {
+                    type: 'event_whenflagclicked',
+                    x: 20,
+                    y: 20,
+                    next: {
+                      block: {
+                        type: 'control_forever',
+                        inputs: {
+                          SUBSTACK: {
+                            block: {
+                              type: 'motion_movesteps',
+                              inputs: {STEPS: {shadow: {type: 'math_number', fields: {NUM: 2}}}},
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    });
+  };
+
+  seedDemo(
+    'pub_ocean_glory',
+    'Deep Pearl Dasher',
+    'Steer Mahigo Sub through deep currents, scoop pearls, and dodge reef sharks!',
+    'Captain Mahigo',
+    '🐬',
+    ['ocean', 'arcade', 'starter'],
+    42,
+  );
+  seedDemo(
+    'pub_dragon_keep',
+    'Dragon Keep Glory Trial',
+    'Knight vs Dragon boss battle with shield parry and treasure loot!',
+    'AzureKnight',
+    '⚔️',
+    ['dungeon', 'boss', 'rpg'],
+    35,
+  );
+  seedDemo(
+    'pub_cyber_runner',
+    'Cyber Neon Circuit',
+    'High speed synth runner along neon grid lanes with plasma bursts!',
+    'CobaltCoder',
+    '🤖',
+    ['cyber', 'runner', 'synth'],
+    28,
+  );
+  saveToDisk();
+}
 
 function getAuthUserId(req: express.Request): string | null {
   const authHeader = req.headers['authorization'];
@@ -272,6 +520,313 @@ function getAuthUserId(req: express.Request): string | null {
   return null;
 }
 
+// ==========================================
+// WEBSOCKET SERVER SETUP
+// ==========================================
+const wss = new WebSocketServer({noServer: true});
+const activeSockets = new Set<WebSocket>();
+
+function broadcast(msg: Record<string, unknown>, exclude?: WebSocket): void {
+  const raw = JSON.stringify(msg);
+  for (const client of activeSockets) {
+    if (client !== exclude && client.readyState === WebSocket.OPEN) {
+      try {
+        client.send(raw);
+      } catch {
+        // ignore send error
+      }
+    }
+  }
+}
+
+wss.on('connection', (ws) => {
+  activeSockets.add(ws);
+  let socketUser: UserAccount | null = null;
+
+  // Send initial connected payload
+  ws.send(
+    JSON.stringify({
+      type: 'connected',
+      ok: true,
+      onlineCount: activeSockets.size,
+      serverTime: Date.now(),
+    }),
+  );
+
+  broadcast({type: 'online_stats', onlineCount: activeSockets.size});
+
+  ws.on('message', (data) => {
+    try {
+      const msg = JSON.parse(String(data));
+      const reqId = msg.id;
+
+      switch (msg.type) {
+        case 'ping':
+          ws.send(JSON.stringify({replyTo: reqId, type: 'pong', onlineCount: activeSockets.size}));
+          break;
+
+        case 'auth': {
+          const token = msg.token;
+          const username = msg.username;
+          if (token && memoryTokens.has(token)) {
+            const uid = memoryTokens.get(token)!;
+            socketUser = memoryUsers.get(uid) || null;
+          } else if (username) {
+            for (const u of memoryUsers.values()) {
+              if (u.username.toLowerCase() === String(username).toLowerCase()) {
+                socketUser = u;
+                break;
+              }
+            }
+          }
+          ws.send(JSON.stringify({replyTo: reqId, type: 'auth_success', ok: true, user: socketUser}));
+          break;
+        }
+
+        case 'list_projects': {
+          const userId = socketUser?.id || 'guest';
+          const list: Omit<SavedProjectRecord, 'projectJson'>[] = [];
+          for (const p of memoryProjects.values()) {
+            if (p.userId === userId || userId === 'user_mahigo_maker') {
+              list.push({
+                id: p.id,
+                userId: p.userId,
+                title: p.title,
+                description: p.description,
+                author: p.author,
+                targetsCount: p.targetsCount,
+                updatedAt: p.updatedAt,
+                createdAt: p.createdAt,
+                thumbnailSvg: p.thumbnailSvg,
+              });
+            }
+          }
+          list.sort((a, b) => b.updatedAt - a.updatedAt);
+          ws.send(JSON.stringify({replyTo: reqId, type: 'projects_list', ok: true, projects: list}));
+          break;
+        }
+
+        case 'list_published': {
+          const list: Omit<PublishedProjectRecord, 'projectJson'>[] = [];
+          const q = typeof msg.search === 'string' ? msg.search.toLowerCase().trim() : '';
+          const tag = typeof msg.tag === 'string' ? msg.tag.toLowerCase().trim() : '';
+
+          for (const pub of publishedProjects.values()) {
+            if (q && !pub.title.toLowerCase().includes(q) && !pub.description.toLowerCase().includes(q)) {
+              continue;
+            }
+            if (tag && !pub.tags.some((t) => t.toLowerCase() === tag)) {
+              continue;
+            }
+            list.push({
+              id: pub.id,
+              userId: pub.userId,
+              title: pub.title,
+              description: pub.description,
+              author: pub.author,
+              authorAvatar: pub.authorAvatar,
+              targetsCount: pub.targetsCount,
+              publishedAt: pub.publishedAt,
+              updatedAt: pub.updatedAt,
+              likes: pub.likes,
+              views: pub.views,
+              tags: pub.tags,
+              thumbnailSvg: pub.thumbnailSvg,
+            });
+          }
+          list.sort((a, b) => b.publishedAt - a.publishedAt);
+          ws.send(JSON.stringify({replyTo: reqId, type: 'published_list', ok: true, publishedProjects: list}));
+          break;
+        }
+
+        case 'save_project': {
+          const payload = msg.payload || {};
+          const user = socketUser || defaultUser;
+          const title = String(payload.title || 'Untitled Game').trim();
+          const desc = String(payload.description || 'Created in Mahigo Gamulars');
+          const projectJson = payload.projectJson;
+          const targetsCount = Number(payload.targetsCount || 2);
+          const thumbnailSvg = typeof payload.thumbnailSvg === 'string' ? payload.thumbnailSvg : undefined;
+
+          if (!projectJson) {
+            ws.send(JSON.stringify({replyTo: reqId, type: 'error', error: 'Missing projectJson'}));
+            return;
+          }
+
+          const existingId = payload.id;
+          const projectId = typeof existingId === 'string' && memoryProjects.has(existingId)
+            ? existingId
+            : `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+          const now = Date.now();
+          const record: SavedProjectRecord = {
+            id: projectId,
+            userId: user.id,
+            title,
+            description: desc,
+            author: user.username,
+            targetsCount,
+            updatedAt: now,
+            createdAt: memoryProjects.get(projectId)?.createdAt || now,
+            thumbnailSvg,
+            projectJson,
+          };
+
+          memoryProjects.set(projectId, record);
+          saveToDisk();
+
+          const summary = {
+            id: record.id,
+            userId: record.userId,
+            title: record.title,
+            description: record.description,
+            author: record.author,
+            targetsCount: record.targetsCount,
+            updatedAt: record.updatedAt,
+            createdAt: record.createdAt,
+            thumbnailSvg: record.thumbnailSvg,
+            savedToAccount: true,
+          };
+
+          ws.send(JSON.stringify({replyTo: reqId, type: 'project_saved', ok: true, project: summary}));
+          break;
+        }
+
+        case 'publish_project': {
+          const payload = msg.payload || {};
+          const user = socketUser || defaultUser;
+          const title = String(payload.title || 'My Glory Game').trim();
+          const description = String(payload.description || 'Shared on Mahigo Online Server');
+          const projectJson = payload.projectJson;
+          const tags = Array.isArray(payload.tags) ? payload.tags : ['glory', 'game'];
+          const targetsCount = Number(payload.targetsCount || 3);
+          const thumbnailSvg = typeof payload.thumbnailSvg === 'string' ? payload.thumbnailSvg : undefined;
+
+          if (!projectJson) {
+            ws.send(JSON.stringify({replyTo: reqId, type: 'error', error: 'Missing projectJson'}));
+            return;
+          }
+
+          const pubId = typeof payload.id === 'string' && publishedProjects.has(payload.id)
+            ? payload.id
+            : `pub_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+          const now = Date.now();
+          const existingPub = publishedProjects.get(pubId);
+          const record: PublishedProjectRecord = {
+            id: pubId,
+            userId: user.id,
+            title,
+            description,
+            author: user.username,
+            authorAvatar: user.avatar || '🚀',
+            targetsCount,
+            publishedAt: existingPub?.publishedAt || now,
+            updatedAt: now,
+            likes: existingPub?.likes || 0,
+            views: (existingPub?.views || 0) + 1,
+            tags,
+            thumbnailSvg,
+            projectJson,
+          };
+
+          publishedProjects.set(pubId, record);
+          saveToDisk();
+
+          const summary: Omit<PublishedProjectRecord, 'projectJson'> = {
+            id: record.id,
+            userId: record.userId,
+            title: record.title,
+            description: record.description,
+            author: record.author,
+            authorAvatar: record.authorAvatar,
+            targetsCount: record.targetsCount,
+            publishedAt: record.publishedAt,
+            updatedAt: record.updatedAt,
+            likes: record.likes,
+            views: record.views,
+            tags: record.tags,
+            thumbnailSvg: record.thumbnailSvg,
+          };
+
+          ws.send(JSON.stringify({replyTo: reqId, type: 'project_published', ok: true, project: summary}));
+          // Broadcast new publication to all other connected clients
+          broadcast({type: 'project_published', project: summary}, ws);
+          break;
+        }
+
+        case 'get_project': {
+          const projectId = String(msg.projectId || '');
+          const isPublished = Boolean(msg.published);
+          if (isPublished) {
+            const pub = publishedProjects.get(projectId);
+            if (pub) {
+              pub.views = (pub.views || 0) + 1;
+              ws.send(JSON.stringify({replyTo: reqId, type: 'project_data', ok: true, projectJson: pub.projectJson, project: pub}));
+            } else {
+              ws.send(JSON.stringify({replyTo: reqId, type: 'error', error: 'Published project not found'}));
+            }
+          } else {
+            const proj = memoryProjects.get(projectId);
+            if (proj) {
+              ws.send(JSON.stringify({replyTo: reqId, type: 'project_data', ok: true, projectJson: proj.projectJson, project: proj}));
+            } else {
+              ws.send(JSON.stringify({replyTo: reqId, type: 'error', error: 'Account project not found'}));
+            }
+          }
+          break;
+        }
+
+        case 'like_project': {
+          const projectId = String(msg.projectId || '');
+          const pub = publishedProjects.get(projectId);
+          if (pub) {
+            pub.likes = (pub.likes || 0) + 1;
+            saveToDisk();
+            ws.send(JSON.stringify({replyTo: reqId, type: 'project_liked', ok: true, project: pub, likes: pub.likes}));
+            broadcast({type: 'project_liked', project: pub, likes: pub.likes}, ws);
+          }
+          break;
+        }
+
+        case 'delete_project': {
+          const projectId = String(msg.projectId || '');
+          if (memoryProjects.has(projectId)) {
+            memoryProjects.delete(projectId);
+            saveToDisk();
+            ws.send(JSON.stringify({replyTo: reqId, type: 'project_deleted', ok: true, id: projectId}));
+          }
+          break;
+        }
+      }
+    } catch (err) {
+      console.error('WebSocket message error:', err);
+    }
+  });
+
+  ws.on('close', () => {
+    activeSockets.delete(ws);
+    broadcast({type: 'online_stats', onlineCount: activeSockets.size});
+  });
+});
+
+// Intercept WebSocket upgrade requests inside Express middleware
+app.use('/api', (req, res, next) => {
+  if (
+    (req.path === '/ws' || req.path === '/ws/projects' || req.path === '/mahigo/ws') &&
+    req.headers.upgrade?.toLowerCase() === 'websocket'
+  ) {
+    wss.handleUpgrade(req, req.socket, Buffer.alloc(0), (ws) => {
+      wss.emit('connection', ws, req);
+    });
+    return;
+  }
+  next();
+});
+
+// ==========================================
+// REST API FOR AUTH & SAVED/PUBLISHED PROJECTS
+// ==========================================
 app.post('/api/mahigo/auth/signup', (req, res) => {
   const username = String(req.body?.username || '').trim();
   const email = String(req.body?.email || '').trim().toLowerCase();
@@ -287,7 +842,6 @@ app.post('/api/mahigo/auth/signup', (req, res) => {
     return;
   }
 
-  // Check existing
   for (const u of memoryUsers.values()) {
     if (u.username.toLowerCase() === username.toLowerCase()) {
       res.status(400).json({ok: false, error: 'Username is already taken'});
@@ -307,6 +861,7 @@ app.post('/api/mahigo/auth/signup', (req, res) => {
 
   memoryUsers.set(userId, newUser);
   memoryPasswords.set(userId, password);
+  saveToDisk();
 
   const token = `mgt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
   memoryTokens.set(token, userId);
@@ -331,7 +886,6 @@ app.post('/api/mahigo/auth/login', (req, res) => {
     }
   }
 
-  // If user not found, support seamless quick creation if password is valid
   if (!matchedUser) {
     if (usernameOrEmail.length >= 2 && password.length >= 3) {
       const cleanName = usernameOrEmail.split('@')[0] || 'Maker';
@@ -347,6 +901,7 @@ app.post('/api/mahigo/auth/login', (req, res) => {
       };
       memoryUsers.set(userId, matchedUser);
       memoryPasswords.set(userId, password);
+      saveToDisk();
     } else {
       res.status(401).json({ok: false, error: 'Invalid username or password'});
       return;
@@ -373,7 +928,6 @@ app.post('/api/mahigo/auth/login', (req, res) => {
 app.get('/api/mahigo/auth/me', (req, res) => {
   const userId = getAuthUserId(req);
   if (!userId || !memoryUsers.has(userId)) {
-    // Return null user if not authenticated
     res.json({ok: true, user: null, authenticated: false});
     return;
   }
@@ -405,8 +959,6 @@ app.get('/api/mahigo/projects', (req, res) => {
       });
     }
   }
-
-  // Sort newest first
   list.sort((a, b) => b.updatedAt - a.updatedAt);
   res.json({ok: true, projects: list});
 });
@@ -446,6 +998,7 @@ app.post('/api/mahigo/projects/save', (req, res) => {
   };
 
   memoryProjects.set(projectId, record);
+  saveToDisk();
 
   const summary = {
     id: record.id,
@@ -479,7 +1032,128 @@ app.delete('/api/mahigo/projects/:id', (req, res) => {
   const id = req.params.id;
   if (memoryProjects.has(id)) {
     memoryProjects.delete(id);
+    saveToDisk();
     res.json({ok: true, message: 'Project deleted successfully'});
+  } else {
+    res.status(404).json({ok: false, error: 'Project not found'});
+  }
+});
+
+// Community Published Projects Endpoints
+app.get('/api/mahigo/published', (req, res) => {
+  const q = typeof req.query['q'] === 'string' ? req.query['q'].toLowerCase().trim() : '';
+  const tag = typeof req.query['tag'] === 'string' ? req.query['tag'].toLowerCase().trim() : '';
+
+  const list: Omit<PublishedProjectRecord, 'projectJson'>[] = [];
+  for (const pub of publishedProjects.values()) {
+    if (q && !pub.title.toLowerCase().includes(q) && !pub.description.toLowerCase().includes(q)) {
+      continue;
+    }
+    if (tag && !pub.tags.some((t) => t.toLowerCase() === tag)) {
+      continue;
+    }
+    list.push({
+      id: pub.id,
+      userId: pub.userId,
+      title: pub.title,
+      description: pub.description,
+      author: pub.author,
+      authorAvatar: pub.authorAvatar,
+      targetsCount: pub.targetsCount,
+      publishedAt: pub.publishedAt,
+      updatedAt: pub.updatedAt,
+      likes: pub.likes,
+      views: pub.views,
+      tags: pub.tags,
+      thumbnailSvg: pub.thumbnailSvg,
+    });
+  }
+  list.sort((a, b) => b.publishedAt - a.publishedAt);
+  res.json({ok: true, publishedProjects: list});
+});
+
+app.get('/api/mahigo/published/:id', (req, res) => {
+  const id = req.params.id;
+  const pub = publishedProjects.get(id);
+  if (!pub) {
+    res.status(404).json({ok: false, error: 'Published project not found'});
+    return;
+  }
+  pub.views = (pub.views || 0) + 1;
+  res.json({ok: true, project: pub});
+});
+
+app.post('/api/mahigo/published', (req, res) => {
+  const userId = getAuthUserId(req) || 'guest_user';
+  const user = memoryUsers.get(userId) || defaultUser;
+
+  const title = String(req.body?.title || 'My Glory Game').trim();
+  const description = String(req.body?.description || 'Published on Mahigo Online Server');
+  const projectJson = req.body?.projectJson;
+  const tags = Array.isArray(req.body?.tags) ? req.body.tags : ['glory', 'game'];
+  const targetsCount = Number(req.body?.targetsCount || 3);
+  const thumbnailSvg = typeof req.body?.thumbnailSvg === 'string' ? req.body.thumbnailSvg : undefined;
+
+  if (!projectJson) {
+    res.status(400).json({ok: false, error: 'projectJson is required'});
+    return;
+  }
+
+  const existingId = req.body?.id;
+  const pubId = typeof existingId === 'string' && publishedProjects.has(existingId)
+    ? existingId
+    : `pub_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  const now = Date.now();
+  const prev = publishedProjects.get(pubId);
+  const record: PublishedProjectRecord = {
+    id: pubId,
+    userId: user.id,
+    title,
+    description,
+    author: user.username,
+    authorAvatar: user.avatar || '🚀',
+    targetsCount,
+    publishedAt: prev?.publishedAt || now,
+    updatedAt: now,
+    likes: prev?.likes || 0,
+    views: (prev?.views || 0) + 1,
+    tags,
+    thumbnailSvg,
+    projectJson,
+  };
+
+  publishedProjects.set(pubId, record);
+  saveToDisk();
+
+  const summary = {
+    id: record.id,
+    userId: record.userId,
+    title: record.title,
+    description: record.description,
+    author: record.author,
+    authorAvatar: record.authorAvatar,
+    targetsCount: record.targetsCount,
+    publishedAt: record.publishedAt,
+    updatedAt: record.updatedAt,
+    likes: record.likes,
+    views: record.views,
+    tags: record.tags,
+    thumbnailSvg: record.thumbnailSvg,
+  };
+
+  broadcast({type: 'project_published', project: summary});
+  res.status(201).json({ok: true, project: summary, message: `Project "${title}" published online!`});
+});
+
+app.post('/api/mahigo/published/:id/like', (req, res) => {
+  const id = req.params.id;
+  const pub = publishedProjects.get(id);
+  if (pub) {
+    pub.likes = (pub.likes || 0) + 1;
+    saveToDisk();
+    broadcast({type: 'project_liked', project: pub, likes: pub.likes});
+    res.json({ok: true, likes: pub.likes});
   } else {
     res.status(404).json({ok: false, error: 'Project not found'});
   }
@@ -518,13 +1192,25 @@ const isDirectServerRun =
 if (isDirectServerRun) {
   const rawPort = Number(process.env['PORT']);
   const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 3000;
-  app.listen(port, '0.0.0.0', (error?: Error) => {
+  const server = createServer(app);
+
+  server.on('upgrade', (req, socket, head) => {
+    const url = req.url || '';
+    if (url.startsWith('/api/ws') || url.startsWith('/api/mahigo/ws') || url === '/ws' || url === '/ws/projects') {
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    }
+  });
+
+  server.listen(port, '0.0.0.0', (error?: Error) => {
     if (error) {
       throw error;
     }
 
-    console.log(`Node Express server listening on http://0.0.0.0:${port}`);
+    console.log(`Node Express + WebSocket server listening on http://0.0.0.0:${port}`);
   });
 }
 
 export const reqHandler = createNodeRequestHandler(app);
+

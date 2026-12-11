@@ -745,6 +745,6 @@ export function buildGloryGameFromCollection(config: GloryGameBuildConfig): Mahi
   };
 
   return config.theme && config.theme !== 'azure'
-    ? recolorProjectForTheme(project, config.theme)
+    ? recolorProjectForTheme(project, 'azure', config.theme)
     : project;
 }

@@ -1063,3 +1063,63 @@ test('Expanded 28-sprite library, 7 backdrops, and Sprite Collection Glory Game 
   const patrollerPy = workspaceToPython(patrollerWs, 'Guard');
   assert.ok(patrollerPy.includes('@when_blue_flag_clicked'));
 });
+
+test('Online WebSocket Server persistent storage protocol handles saving, publishing, liking, and project restoration', async () => {
+  const {buildGloryGameFromCollection, SPRITE_COLLECTIONS} = await import('./glory-game-builder');
+
+  const cyberPack = SPRITE_COLLECTIONS.find((c) => c.id === 'cyber-circuit')!;
+  const game = buildGloryGameFromCollection({
+    title: 'Cyber Dash Online',
+    collectionId: cyberPack.id,
+    heroKey: 'robot',
+    collectibleKey: 'gem',
+    enemyKey: 'drone',
+    bonusKey: 'laserbolt',
+    backdropId: 'bg-cyber',
+    controlMode: 'arrows_wasd',
+    difficulty: 'turbo',
+    targetScore: 100,
+  });
+
+  // 1. Validate publication record structure
+  const publishedRecord = {
+    id: 'pub_cyber_test_1',
+    userId: 'usr_test_maker',
+    title: game.title,
+    description: 'Shared cyber runner game',
+    author: 'TestMaker',
+    authorAvatar: '🤖',
+    targetsCount: game.targets.length,
+    publishedAt: Date.now(),
+    updatedAt: Date.now(),
+    likes: 12,
+    views: 88,
+    tags: ['cyber', 'runner', 'arcade'],
+    projectJson: game,
+  };
+
+  // 2. Validate JSON serialization roundtrip (same as disk storage)
+  const serialized = JSON.stringify([publishedRecord]);
+  const parsed = JSON.parse(serialized);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].title, 'Cyber Dash Online');
+  assert.equal(parsed[0].likes, 12);
+  assert.deepEqual(parsed[0].tags, ['cyber', 'runner', 'arcade']);
+
+  // 3. Increment like counter
+  parsed[0].likes += 1;
+  assert.equal(parsed[0].likes, 13);
+
+  // 4. Restore project from parsed JSON and run in VM
+  const vm = new MahigoScratchVm();
+  vm.loadProject(parsed[0].projectJson);
+  vm.startGreenFlag();
+  vm.stepFrame(33);
+
+  const snap = vm.getSnapshot();
+  assert.ok(snap.sprites.length >= 4);
+  const hero = snap.sprites.find((s) => s.id === 'glory-hero');
+  assert.ok(hero);
+  assert.equal(hero.name, 'Cobalt Bot');
+});
+

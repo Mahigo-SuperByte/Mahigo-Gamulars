@@ -405,6 +405,66 @@ export interface TemplateCatalogEntry {
   backdropIndex: number;
 }
 
+export interface PublishedProjectSummary {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  author: string;
+  authorAvatar?: string;
+  targetsCount: number;
+  publishedAt: number;
+  updatedAt: number;
+  thumbnailSvg?: string;
+  likes: number;
+  views: number;
+  tags: string[];
+  sizeBytes?: number;
+}
 
+export interface WsClientMessage {
+  id?: string;
+  type:
+    | 'auth'
+    | 'ping'
+    | 'list_projects'
+    | 'list_published'
+    | 'save_project'
+    | 'publish_project'
+    | 'get_project'
+    | 'like_project'
+    | 'delete_project';
+  token?: string;
+  username?: string;
+  projectId?: string;
+  published?: boolean;
+  search?: string;
+  tag?: string;
+  payload?: Record<string, unknown>;
+}
 
-
+export interface WsServerMessage {
+  replyTo?: string;
+  type:
+    | 'connected'
+    | 'pong'
+    | 'auth_success'
+    | 'projects_list'
+    | 'published_list'
+    | 'project_saved'
+    | 'project_published'
+    | 'project_data'
+    | 'project_liked'
+    | 'project_deleted'
+    | 'online_stats'
+    | 'error';
+  ok?: boolean;
+  error?: string;
+  user?: UserAccount;
+  onlineCount?: number;
+  projects?: SavedProjectSummary[];
+  publishedProjects?: PublishedProjectSummary[];
+  project?: SavedProjectSummary | PublishedProjectSummary;
+  projectJson?: MahigoProject;
+  likes?: number;
+}
