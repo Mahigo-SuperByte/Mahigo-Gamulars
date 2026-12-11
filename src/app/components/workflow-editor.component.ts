@@ -470,16 +470,23 @@ export class WorkflowEditorComponent implements OnDestroy {
     if (!canvasEl || !host || !isPlatformBrowser(this.platformId)) return;
 
     const win = window as unknown as Window & Partial<LgNamespace>;
-    if (!win.LiteGraph || !win.LGraph || !win.LGraphCanvas) {
-      await loadBrowserScript('/vendor/litegraph/litegraph.min.js');
+    const hasLgGlobals = () => {
+      const ns = win.LiteGraph as unknown as (LgStatic & Partial<LgNamespace>) | undefined;
+      return Boolean(ns && (win.LGraph || ns.LGraph) && (win.LGraphCanvas || ns.LGraphCanvas));
+    };
+    if (!hasLgGlobals()) {
+      await loadBrowserScript('/vendor/litegraph/litegraph.min.js', hasLgGlobals);
     }
-    if (!win.LiteGraph || !win.LGraph || !win.LGraphCanvas) {
+    const liteGraphStatic = win.LiteGraph as unknown as (LgStatic & Partial<LgNamespace>) | undefined;
+    const LGraphCtor = win.LGraph ?? liteGraphStatic?.LGraph;
+    const LGraphCanvasCtor = win.LGraphCanvas ?? liteGraphStatic?.LGraphCanvas;
+    if (!liteGraphStatic || !LGraphCtor || !LGraphCanvasCtor) {
       throw new Error('LiteGraph failed to register on window');
     }
     const LG: LgNamespace = {
-      LiteGraph: win.LiteGraph,
-      LGraph: win.LGraph,
-      LGraphCanvas: win.LGraphCanvas,
+      LiteGraph: liteGraphStatic,
+      LGraph: LGraphCtor,
+      LGraphCanvas: LGraphCanvasCtor,
     };
     this.lgLib = LG;
 

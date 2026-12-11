@@ -248,54 +248,6 @@ export class StudioService {
     this.syncBodyState();
   }
 
-  openAboutUs(): void {
-    const cur = this.screenMode();
-    if (cur === 'title' || cur === 'studio') {
-      this.aboutReturnTarget.set(cur);
-    }
-    this.playModalOpen.set(false);
-    this.screenMode.set('about');
-    this.syncBodyState();
-    if (this.isBrowser) {
-      window.scrollTo({top: 0, behavior: 'smooth'});
-    }
-  }
-
-  closeAboutUs(): void {
-    const dest = this.aboutReturnTarget();
-    this.screenMode.set(dest);
-    if (dest === 'studio') {
-      this.gameShellState.set('playing');
-    } else {
-      this.gameShellState.set('title');
-    }
-    this.syncBodyState();
-  }
-
-  openAboutUs(): void {
-    const cur = this.screenMode();
-    if (cur === 'title' || cur === 'studio') {
-      this.aboutReturnTarget.set(cur);
-    }
-    this.playModalOpen.set(false);
-    this.screenMode.set('about');
-    this.syncBodyState();
-    if (this.isBrowser) {
-      window.scrollTo({top: 0, behavior: 'smooth'});
-    }
-  }
-
-  closeAboutUs(): void {
-    const dest = this.aboutReturnTarget();
-    this.screenMode.set(dest);
-    if (dest === 'studio') {
-      this.gameShellState.set('playing');
-    } else {
-      this.gameShellState.set('title');
-    }
-    this.syncBodyState();
-  }
-
   loadStarterProject(id: string): void {
     const proj = createTemplateProjectById(id);
     this.setLoadedProject(proj);

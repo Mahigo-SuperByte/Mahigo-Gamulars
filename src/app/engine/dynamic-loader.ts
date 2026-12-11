@@ -7,9 +7,13 @@ let monacoLoadPromise: Promise<typeof MonacoNs> | null = null;
  * Loads a classic browser UMD/script asset once and caches the promise.
  * Safe to invoke from Angular browser lifecycle hooks; rejects if called outside a browser.
  */
-export function loadBrowserScript(src: string): Promise<void> {
+export function loadBrowserScript(src: string, verifyLoaded?: () => boolean): Promise<void> {
   if (typeof document === 'undefined') {
     return Promise.reject(new Error(`Cannot load browser script on server: ${src}`));
+  }
+
+  if (verifyLoaded?.()) {
+    return Promise.resolve();
   }
 
   const existing = loadedScripts.get(src);
@@ -19,25 +23,40 @@ export function loadBrowserScript(src: string): Promise<void> {
 
   const promise = new Promise<void>((resolve, reject) => {
     const existingEl = document.querySelector<HTMLScriptElement>(`script[data-vendor-src="${src}"]`);
-    if (existingEl?.dataset['loaded'] === 'true') {
+    if (existingEl?.dataset['loaded'] === 'true' && (!verifyLoaded || verifyLoaded())) {
       resolve();
       return;
     }
+    if (existingEl && existingEl.dataset['loaded'] === 'true') {
+      existingEl.remove();
+    }
 
-    const script = existingEl ?? document.createElement('script');
+    const script =
+      existingEl && existingEl.isConnected && existingEl.dataset['loaded'] !== 'true'
+        ? existingEl
+        : document.createElement('script');
     script.src = src;
     script.async = true;
     script.dataset['vendorSrc'] = src;
 
+    const failAndEvict = (reason: string) => {
+      loadedScripts.delete(src);
+      script.remove();
+      cleanup();
+      reject(new Error(reason));
+    };
+
     const onLoad = () => {
+      if (verifyLoaded && !verifyLoaded()) {
+        failAndEvict(`Vendor script loaded without registering expected globals: ${src}`);
+        return;
+      }
       script.dataset['loaded'] = 'true';
       cleanup();
       resolve();
     };
     const onError = () => {
-      loadedScripts.delete(src);
-      cleanup();
-      reject(new Error(`Failed to load vendor script: ${src}`));
+      failAndEvict(`Failed to load vendor script: ${src}`);
     };
     const cleanup = () => {
       script.removeEventListener('load', onLoad);
@@ -47,7 +66,7 @@ export function loadBrowserScript(src: string): Promise<void> {
     script.addEventListener('load', onLoad);
     script.addEventListener('error', onError);
 
-    if (!existingEl) {
+    if (!script.isConnected) {
       document.head.appendChild(script);
     }
   });

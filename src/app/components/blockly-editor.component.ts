@@ -440,7 +440,7 @@ export class BlocklyEditorComponent implements OnDestroy {
     try {
       const win = window as Window & {Blockly?: typeof BlocklyTypes};
       if (!win.Blockly) {
-        await loadBrowserScript('/vendor/blockly/blockly.min.js');
+        await loadBrowserScript('/vendor/blockly/blockly.min.js', () => Boolean(win.Blockly));
       }
       const BlocklyModule = win.Blockly;
       if (!BlocklyModule) {
