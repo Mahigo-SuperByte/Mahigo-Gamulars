@@ -15,17 +15,16 @@ import {
 } from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import type * as MonacoNs from 'monaco-editor';
-import type {Compartment, Extension} from '@codemirror/state';
-import type {EditorView as CmEditorView} from '@codemirror/view';
+import {basicSetup} from 'codemirror';
+import {Compartment, EditorState, Extension} from '@codemirror/state';
+import {EditorView as CmEditorView} from '@codemirror/view';
+import {python} from '@codemirror/lang-python';
+import {javascript} from '@codemirror/lang-javascript';
+import {oneDark} from '@codemirror/theme-one-dark';
 import {parseCodeToWorkspace, workspaceToCode} from '../engine/code-workflow-bridge';
+import {loadMonacoFromVendor} from '../engine/dynamic-loader';
 import {CodingEditorId, CodingLanguageId} from '../engine/types';
 import {StudioService} from '../services/studio.service';
-
-interface WindowWithMonaco extends Window {
-  MonacoEnvironment?: {
-    getWorker: () => Worker;
-  };
-}
 
 @Component({
   selector: 'app-code-editor',
@@ -302,9 +301,24 @@ export class CodeEditorComponent implements OnDestroy {
     await new Promise((r) => setTimeout(r, 20));
 
     if (editorId === 'monaco') {
-      await this.initMonaco();
+      try {
+        await this.initMonaco();
+      } catch (err) {
+        console.warn('Monaco dynamic load error, trying CodeMirror fallback:', err);
+        try {
+          await this.initCodeMirror();
+          this.statusMessage.set('Monaco loading paused; switched to lightweight CodeMirror 6.');
+        } catch {
+          this.statusMessage.set('Code editor initialization paused. Please reload.');
+        }
+      }
     } else {
-      await this.initCodeMirror();
+      try {
+        await this.initCodeMirror();
+      } catch (err) {
+        console.warn('CodeMirror dynamic load error:', err);
+        this.statusMessage.set('Code editor initialization error. Please reload.');
+      }
     }
   }
 
@@ -312,17 +326,7 @@ export class CodeEditorComponent implements OnDestroy {
     const host = this.monacoHost?.nativeElement;
     if (!host) return;
 
-    const win = window as WindowWithMonaco;
-    if (!win.MonacoEnvironment) {
-      win.MonacoEnvironment = {
-        getWorker: () => {
-          const blob = new Blob(['self.onmessage = () => {};'], {type: 'text/javascript'});
-          return new Worker(URL.createObjectURL(blob));
-        },
-      };
-    }
-
-    const monaco = await import('monaco-editor');
+    const monaco = await loadMonacoFromVendor();
     this.monacoApi = monaco;
 
     const lang = this.activeLanguage();
@@ -354,16 +358,6 @@ export class CodeEditorComponent implements OnDestroy {
     const host = this.codemirrorHost?.nativeElement;
     if (!host) return;
 
-    const [{basicSetup}, {Compartment, EditorState}, {EditorView}, {python}, {javascript}, {oneDark}] =
-      await Promise.all([
-        import('codemirror'),
-        import('@codemirror/state'),
-        import('@codemirror/view'),
-        import('@codemirror/lang-python'),
-        import('@codemirror/lang-javascript'),
-        import('@codemirror/theme-one-dark'),
-      ]);
-
     const langComp = new Compartment();
     const pyExt = python();
     const jsExt = javascript();
@@ -378,11 +372,11 @@ export class CodeEditorComponent implements OnDestroy {
         basicSetup,
         oneDark,
         langComp.of(lang === 'python' ? pyExt : jsExt),
-        EditorView.theme({
+        CmEditorView.theme({
           '&': {height: '100%', minHeight: '390px', fontSize: '13px'},
           '.cm-scroller': {fontFamily: "'JetBrains Mono', ui-monospace, monospace"},
         }),
-        EditorView.updateListener.of((update) => {
+        CmEditorView.updateListener.of((update) => {
           if (update.docChanged && !this.settingEditorValue) {
             this.codeText.set(update.state.doc.toString());
           }
@@ -390,7 +384,7 @@ export class CodeEditorComponent implements OnDestroy {
       ],
     });
 
-    this.cmView = new EditorView({state, parent: host});
+    this.cmView = new CmEditorView({state, parent: host});
     this.statusMessage.set(`CodeMirror 6 ready (${lang.toUpperCase()}).`);
   }
 

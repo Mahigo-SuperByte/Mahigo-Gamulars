@@ -14,9 +14,9 @@ import {
   untracked,
 } from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
-import type {ClassicPreset, GetSchemes, NodeEditor} from 'rete';
-import type {Area2D, AreaPlugin, RenderSignal} from 'rete-area-plugin';
-import type {Connection as ReteConnectionSignal, Side} from 'rete-connection-plugin';
+import {ClassicPreset, GetSchemes, NodeEditor} from 'rete';
+import {Area2D, AreaExtensions, AreaPlugin, RenderSignal} from 'rete-area-plugin';
+import {Connection as ReteConnectionSignal, ConnectionPlugin, Presets as ConnectionPresets, Side} from 'rete-connection-plugin';
 import {
   BlockJsonNode,
   MahigoWorkflowGraph,
@@ -29,6 +29,7 @@ import {
   workflowGraphToWorkspace,
   workspaceToWorkflowGraph,
 } from '../engine/code-workflow-bridge';
+import {loadBrowserScript} from '../engine/dynamic-loader';
 import {WorkflowEngineId} from '../engine/types';
 import {StudioService} from '../services/studio.service';
 
@@ -122,13 +123,6 @@ interface LgNamespace {
   LiteGraph: LgStatic;
   LGraph: new () => LgGraphInstance;
   LGraphCanvas: new (canvas: HTMLCanvasElement, graph: LgGraphInstance) => LgCanvasInstance;
-}
-
-interface LgModuleImport {
-  LiteGraph?: LgStatic;
-  LGraph?: LgNamespace['LGraph'];
-  LGraphCanvas?: LgNamespace['LGraphCanvas'];
-  default?: LgNamespace;
 }
 
 type ReteNode = ClassicPreset.Node;
@@ -444,21 +438,49 @@ export class WorkflowEditorComponent implements OnDestroy {
     await new Promise((r) => setTimeout(r, 20));
 
     if (engine === 'litegraph') {
-      await this.initLiteGraph(this.currentGraph);
+      try {
+        await this.initLiteGraph(this.currentGraph);
+      } catch (err) {
+        console.warn('LiteGraph dynamic load failed, falling back to Rete:', err);
+        try {
+          await this.initRete(this.currentGraph);
+          this.statusMsg.set('LiteGraph loading paused; switched to Rete.js v2.');
+        } catch {
+          this.statusMsg.set('Workflow engine loading error. Please reload.');
+        }
+      }
     } else {
-      await this.initRete(this.currentGraph);
+      try {
+        await this.initRete(this.currentGraph);
+      } catch (err) {
+        console.warn('Rete dynamic load failed, falling back to LiteGraph:', err);
+        try {
+          await this.initLiteGraph(this.currentGraph);
+          this.statusMsg.set('Rete.js loading paused; switched to LiteGraph.');
+        } catch {
+          this.statusMsg.set('Workflow engine loading error. Please reload.');
+        }
+      }
     }
   }
 
   private async initLiteGraph(graphData: MahigoWorkflowGraph): Promise<void> {
     const canvasEl = this.litegraphCanvasRef?.nativeElement;
     const host = this.graphStageHost?.nativeElement;
-    if (!canvasEl || !host) return;
+    if (!canvasEl || !host || !isPlatformBrowser(this.platformId)) return;
 
-    const mod = (await import('litegraph.js')) as unknown as LgModuleImport;
-    const LG: LgNamespace = mod.LiteGraph && mod.LGraph && mod.LGraphCanvas
-      ? (mod as unknown as LgNamespace)
-      : (mod.default as LgNamespace);
+    const win = window as unknown as Window & Partial<LgNamespace>;
+    if (!win.LiteGraph || !win.LGraph || !win.LGraphCanvas) {
+      await loadBrowserScript('/vendor/litegraph/litegraph.min.js');
+    }
+    if (!win.LiteGraph || !win.LGraph || !win.LGraphCanvas) {
+      throw new Error('LiteGraph failed to register on window');
+    }
+    const LG: LgNamespace = {
+      LiteGraph: win.LiteGraph,
+      LGraph: win.LGraph,
+      LGraphCanvas: win.LGraphCanvas,
+    };
     this.lgLib = LG;
 
     if (!this.lgRegistered) {
@@ -653,14 +675,6 @@ export class WorkflowEditorComponent implements OnDestroy {
     const container = this.reteContainerRef?.nativeElement;
     if (!container) return;
 
-    const reteMod = await import('rete');
-    const areaMod = await import('rete-area-plugin');
-    const connMod = await import('rete-connection-plugin');
-
-    const {NodeEditor, ClassicPreset} = reteMod;
-    const {AreaPlugin, AreaExtensions} = areaMod;
-    const {ConnectionPlugin, Presets: ConnectionPresets} = connMod;
-
     const flowSocket = new ClassicPreset.Socket('flow');
     this.reteSocketPayload = flowSocket;
 
@@ -745,7 +759,7 @@ export class WorkflowEditorComponent implements OnDestroy {
     ClassicPresetArg?: typeof ClassicPreset,
   ): Promise<void> {
     if (!this.reteEditor || !this.reteArea) return;
-    const ClassicPresetCtor = ClassicPresetArg ?? (await import('rete')).ClassicPreset;
+    const ClassicPresetCtor = ClassicPresetArg ?? ClassicPreset;
     if (!this.reteSocketPayload) {
       this.reteSocketPayload = new ClassicPresetCtor.Socket('flow');
     }
@@ -1048,10 +1062,9 @@ export class WorkflowEditorComponent implements OnDestroy {
       this.lgCanvas.ds.reset();
       this.lgCanvas.draw(true, true);
     } else if (this.activeEngine() === 'rete' && this.reteArea && this.reteEditor) {
-      const areaMod = await import('rete-area-plugin');
       const nodes = this.reteEditor.getNodes();
       if (nodes.length > 0) {
-        await areaMod.AreaExtensions.zoomAt(this.reteArea, nodes);
+        await AreaExtensions.zoomAt(this.reteArea, nodes);
       }
     }
   }

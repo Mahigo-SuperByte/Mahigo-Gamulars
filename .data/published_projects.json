@@ -1,0 +1,437 @@
+[
+  {
+    "id": "pub_ocean_glory",
+    "userId": "user_mahigo_maker",
+    "title": "Deep Pearl Dasher",
+    "description": "Steer Mahigo Sub through deep currents, scoop pearls, and dodge reef sharks!",
+    "author": "Captain Mahigo",
+    "authorAvatar": "🐬",
+    "targetsCount": 4,
+    "publishedAt": 1796892000532,
+    "updatedAt": 1796964000532,
+    "likes": 42,
+    "views": 186,
+    "tags": [
+      "ocean",
+      "arcade",
+      "starter"
+    ],
+    "thumbnailSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 80\" preserveAspectRatio=\"xMidYMid meet\" style=\"width:100%;height:100%;display:block;background:#0F172A\">\n        <defs><linearGradient id=\"bg_pub_ocean_glory\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#1E3A8A\"/><stop offset=\"100%\" stop-color=\"#2563EB\"/></linearGradient></defs>\n        <rect width=\"240\" height=\"80\" fill=\"url(#bg_pub_ocean_glory)\"/>\n        <circle cx=\"120\" cy=\"34\" r=\"16\" fill=\"#38BDF8\" opacity=\"0.35\"/>\n        <polygon points=\"120,20 125,32 137,32 127,39 130,50 120,43 110,50 113,39 103,32 115,32\" fill=\"#FFFFFF\"/>\n        <text x=\"120\" y=\"68\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#FFFFFF\" text-anchor=\"middle\">Deep Pearl Dasher</text>\n        <text x=\"230\" y=\"16\" font-family=\"sans-serif\" font-size=\"9\" font-weight=\"bold\" fill=\"#BAE6FD\" text-anchor=\"end\">Captain Mahigo</text>\n      </svg>",
+    "projectJson": {
+      "id": "pub_ocean_glory",
+      "title": "Deep Pearl Dasher",
+      "author": "Captain Mahigo",
+      "publisher": "Mahigo Gamulars",
+      "description": "Steer Mahigo Sub through deep currents, scoop pearls, and dodge reef sharks!",
+      "activeExtensions": [
+        "pen",
+        "particles"
+      ],
+      "variables": [
+        {
+          "id": "v_score",
+          "name": "score",
+          "value": 0,
+          "visible": true
+        },
+        {
+          "id": "v_lives",
+          "name": "lives",
+          "value": 3,
+          "visible": true
+        }
+      ],
+      "lists": [],
+      "customProcedures": [],
+      "customApis": [],
+      "targets": [
+        {
+          "id": "stage",
+          "name": "Stage",
+          "isStage": true,
+          "x": 0,
+          "y": 0,
+          "direction": 90,
+          "size": 100,
+          "visible": true,
+          "draggable": false,
+          "rotationStyle": "all around",
+          "currentCostume": 0,
+          "costumes": [
+            {
+              "id": "bg-1",
+              "name": "Stage Background",
+              "dataFormat": "svg",
+              "dataUrl": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"360\"><rect width=\"480\" height=\"360\" fill=\"%230F172A\"/></svg>",
+              "width": 480,
+              "height": 360,
+              "rotationCenterX": 240,
+              "rotationCenterY": 180
+            }
+          ],
+          "sounds": [],
+          "volume": 100,
+          "layerOrder": 0,
+          "workspaceJson": {
+            "blocks": {
+              "languageVersion": 0,
+              "blocks": []
+            }
+          }
+        },
+        {
+          "id": "sprite-hero",
+          "name": "Hero",
+          "isStage": false,
+          "x": 0,
+          "y": 0,
+          "direction": 90,
+          "size": 95,
+          "visible": true,
+          "draggable": false,
+          "rotationStyle": "left-right",
+          "currentCostume": 0,
+          "costumes": [
+            {
+              "id": "c-hero",
+              "name": "Hero",
+              "dataFormat": "svg",
+              "dataUrl": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"%232563EB\"/></svg>",
+              "width": 64,
+              "height": 64,
+              "rotationCenterX": 32,
+              "rotationCenterY": 32
+            }
+          ],
+          "sounds": [],
+          "volume": 100,
+          "layerOrder": 1,
+          "workspaceJson": {
+            "blocks": {
+              "languageVersion": 0,
+              "blocks": [
+                {
+                  "type": "event_whenflagclicked",
+                  "x": 20,
+                  "y": 20,
+                  "next": {
+                    "block": {
+                      "type": "control_forever",
+                      "inputs": {
+                        "SUBSTACK": {
+                          "block": {
+                            "type": "motion_movesteps",
+                            "inputs": {
+                              "STEPS": {
+                                "shadow": {
+                                  "type": "math_number",
+                                  "fields": {
+                                    "NUM": 2
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "pub_dragon_keep",
+    "userId": "user_mahigo_maker",
+    "title": "Dragon Keep Glory Trial",
+    "description": "Knight vs Dragon boss battle with shield parry and treasure loot!",
+    "author": "AzureKnight",
+    "authorAvatar": "⚔️",
+    "targetsCount": 4,
+    "publishedAt": 1796892000532,
+    "updatedAt": 1796964000532,
+    "likes": 35,
+    "views": 158,
+    "tags": [
+      "dungeon",
+      "boss",
+      "rpg"
+    ],
+    "thumbnailSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 80\" preserveAspectRatio=\"xMidYMid meet\" style=\"width:100%;height:100%;display:block;background:#0F172A\">\n        <defs><linearGradient id=\"bg_pub_dragon_keep\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#1E3A8A\"/><stop offset=\"100%\" stop-color=\"#2563EB\"/></linearGradient></defs>\n        <rect width=\"240\" height=\"80\" fill=\"url(#bg_pub_dragon_keep)\"/>\n        <circle cx=\"120\" cy=\"34\" r=\"16\" fill=\"#38BDF8\" opacity=\"0.35\"/>\n        <polygon points=\"120,20 125,32 137,32 127,39 130,50 120,43 110,50 113,39 103,32 115,32\" fill=\"#FFFFFF\"/>\n        <text x=\"120\" y=\"68\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#FFFFFF\" text-anchor=\"middle\">Dragon Keep Glory Tr</text>\n        <text x=\"230\" y=\"16\" font-family=\"sans-serif\" font-size=\"9\" font-weight=\"bold\" fill=\"#BAE6FD\" text-anchor=\"end\">AzureKnight</text>\n      </svg>",
+    "projectJson": {
+      "id": "pub_dragon_keep",
+      "title": "Dragon Keep Glory Trial",
+      "author": "AzureKnight",
+      "publisher": "Mahigo Gamulars",
+      "description": "Knight vs Dragon boss battle with shield parry and treasure loot!",
+      "activeExtensions": [
+        "pen",
+        "particles"
+      ],
+      "variables": [
+        {
+          "id": "v_score",
+          "name": "score",
+          "value": 0,
+          "visible": true
+        },
+        {
+          "id": "v_lives",
+          "name": "lives",
+          "value": 3,
+          "visible": true
+        }
+      ],
+      "lists": [],
+      "customProcedures": [],
+      "customApis": [],
+      "targets": [
+        {
+          "id": "stage",
+          "name": "Stage",
+          "isStage": true,
+          "x": 0,
+          "y": 0,
+          "direction": 90,
+          "size": 100,
+          "visible": true,
+          "draggable": false,
+          "rotationStyle": "all around",
+          "currentCostume": 0,
+          "costumes": [
+            {
+              "id": "bg-1",
+              "name": "Stage Background",
+              "dataFormat": "svg",
+              "dataUrl": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"360\"><rect width=\"480\" height=\"360\" fill=\"%230F172A\"/></svg>",
+              "width": 480,
+              "height": 360,
+              "rotationCenterX": 240,
+              "rotationCenterY": 180
+            }
+          ],
+          "sounds": [],
+          "volume": 100,
+          "layerOrder": 0,
+          "workspaceJson": {
+            "blocks": {
+              "languageVersion": 0,
+              "blocks": []
+            }
+          }
+        },
+        {
+          "id": "sprite-hero",
+          "name": "Hero",
+          "isStage": false,
+          "x": 0,
+          "y": 0,
+          "direction": 90,
+          "size": 95,
+          "visible": true,
+          "draggable": false,
+          "rotationStyle": "left-right",
+          "currentCostume": 0,
+          "costumes": [
+            {
+              "id": "c-hero",
+              "name": "Hero",
+              "dataFormat": "svg",
+              "dataUrl": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"%232563EB\"/></svg>",
+              "width": 64,
+              "height": 64,
+              "rotationCenterX": 32,
+              "rotationCenterY": 32
+            }
+          ],
+          "sounds": [],
+          "volume": 100,
+          "layerOrder": 1,
+          "workspaceJson": {
+            "blocks": {
+              "languageVersion": 0,
+              "blocks": [
+                {
+                  "type": "event_whenflagclicked",
+                  "x": 20,
+                  "y": 20,
+                  "next": {
+                    "block": {
+                      "type": "control_forever",
+                      "inputs": {
+                        "SUBSTACK": {
+                          "block": {
+                            "type": "motion_movesteps",
+                            "inputs": {
+                              "STEPS": {
+                                "shadow": {
+                                  "type": "math_number",
+                                  "fields": {
+                                    "NUM": 2
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "pub_cyber_runner",
+    "userId": "user_mahigo_maker",
+    "title": "Cyber Neon Circuit",
+    "description": "High speed synth runner along neon grid lanes with plasma bursts!",
+    "author": "CobaltCoder",
+    "authorAvatar": "🤖",
+    "targetsCount": 4,
+    "publishedAt": 1796892000532,
+    "updatedAt": 1796964000532,
+    "likes": 28,
+    "views": 130,
+    "tags": [
+      "cyber",
+      "runner",
+      "synth"
+    ],
+    "thumbnailSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 80\" preserveAspectRatio=\"xMidYMid meet\" style=\"width:100%;height:100%;display:block;background:#0F172A\">\n        <defs><linearGradient id=\"bg_pub_cyber_runner\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#1E3A8A\"/><stop offset=\"100%\" stop-color=\"#2563EB\"/></linearGradient></defs>\n        <rect width=\"240\" height=\"80\" fill=\"url(#bg_pub_cyber_runner)\"/>\n        <circle cx=\"120\" cy=\"34\" r=\"16\" fill=\"#38BDF8\" opacity=\"0.35\"/>\n        <polygon points=\"120,20 125,32 137,32 127,39 130,50 120,43 110,50 113,39 103,32 115,32\" fill=\"#FFFFFF\"/>\n        <text x=\"120\" y=\"68\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#FFFFFF\" text-anchor=\"middle\">Cyber Neon Circuit</text>\n        <text x=\"230\" y=\"16\" font-family=\"sans-serif\" font-size=\"9\" font-weight=\"bold\" fill=\"#BAE6FD\" text-anchor=\"end\">CobaltCoder</text>\n      </svg>",
+    "projectJson": {
+      "id": "pub_cyber_runner",
+      "title": "Cyber Neon Circuit",
+      "author": "CobaltCoder",
+      "publisher": "Mahigo Gamulars",
+      "description": "High speed synth runner along neon grid lanes with plasma bursts!",
+      "activeExtensions": [
+        "pen",
+        "particles"
+      ],
+      "variables": [
+        {
+          "id": "v_score",
+          "name": "score",
+          "value": 0,
+          "visible": true
+        },
+        {
+          "id": "v_lives",
+          "name": "lives",
+          "value": 3,
+          "visible": true
+        }
+      ],
+      "lists": [],
+      "customProcedures": [],
+      "customApis": [],
+      "targets": [
+        {
+          "id": "stage",
+          "name": "Stage",
+          "isStage": true,
+          "x": 0,
+          "y": 0,
+          "direction": 90,
+          "size": 100,
+          "visible": true,
+          "draggable": false,
+          "rotationStyle": "all around",
+          "currentCostume": 0,
+          "costumes": [
+            {
+              "id": "bg-1",
+              "name": "Stage Background",
+              "dataFormat": "svg",
+              "dataUrl": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"360\"><rect width=\"480\" height=\"360\" fill=\"%230F172A\"/></svg>",
+              "width": 480,
+              "height": 360,
+              "rotationCenterX": 240,
+              "rotationCenterY": 180
+            }
+          ],
+          "sounds": [],
+          "volume": 100,
+          "layerOrder": 0,
+          "workspaceJson": {
+            "blocks": {
+              "languageVersion": 0,
+              "blocks": []
+            }
+          }
+        },
+        {
+          "id": "sprite-hero",
+          "name": "Hero",
+          "isStage": false,
+          "x": 0,
+          "y": 0,
+          "direction": 90,
+          "size": 95,
+          "visible": true,
+          "draggable": false,
+          "rotationStyle": "left-right",
+          "currentCostume": 0,
+          "costumes": [
+            {
+              "id": "c-hero",
+              "name": "Hero",
+              "dataFormat": "svg",
+              "dataUrl": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"%232563EB\"/></svg>",
+              "width": 64,
+              "height": 64,
+              "rotationCenterX": 32,
+              "rotationCenterY": 32
+            }
+          ],
+          "sounds": [],
+          "volume": 100,
+          "layerOrder": 1,
+          "workspaceJson": {
+            "blocks": {
+              "languageVersion": 0,
+              "blocks": [
+                {
+                  "type": "event_whenflagclicked",
+                  "x": 20,
+                  "y": 20,
+                  "next": {
+                    "block": {
+                      "type": "control_forever",
+                      "inputs": {
+                        "SUBSTACK": {
+                          "block": {
+                            "type": "motion_movesteps",
+                            "inputs": {
+                              "STEPS": {
+                                "shadow": {
+                                  "type": "math_number",
+                                  "fields": {
+                                    "NUM": 2
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+]

@@ -192,13 +192,17 @@ export class ProjectSyncService {
     const id = `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const fullMsg: WsClientMessage = {...msg, id};
 
-    return new Promise((resolve, reject) => {
+    return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pendingRequests.delete(id);
         reject(new Error('WebSocket request timed out'));
       }, timeoutMs);
 
-      this.pendingRequests.set(id, {resolve, reject, timer});
+      this.pendingRequests.set(id, {
+        resolve: (val: unknown) => resolve(val as T),
+        reject: (err: unknown) => reject(err),
+        timer,
+      });
       const sent = this.send(fullMsg);
       if (!sent) {
         clearTimeout(timer);

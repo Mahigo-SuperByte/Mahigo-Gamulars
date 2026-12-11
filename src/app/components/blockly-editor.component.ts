@@ -23,6 +23,7 @@ import {
   getBlocklyStyleSpec,
   getVisibleCategories,
 } from '../engine/blocks-catalog';
+import {loadBrowserScript} from '../engine/dynamic-loader';
 import {BlocklyStyleId} from '../engine/types';
 import {StudioService} from '../services/studio.service';
 
@@ -435,28 +436,39 @@ export class BlocklyEditorComponent implements OnDestroy {
   }
 
   private async initBlockly(): Promise<void> {
-    if (!this.blocklyHost) return;
-    const BlocklyModule = await import('blockly');
-    this.Blockly = BlocklyModule;
-
-    if (!globalBlocksRegistered) {
-      globalBlocksRegistered = true;
-      const missingDefs = getAllBlockDefinitions().filter(
-        (def) => !BlocklyModule.Blocks[String(def['type'] || '')],
-      );
-      if (missingDefs.length > 0) {
-        BlocklyModule.common.defineBlocksWithJsonArray(missingDefs);
+    if (!this.blocklyHost || !isPlatformBrowser(this.platformId)) return;
+    try {
+      const win = window as Window & {Blockly?: typeof BlocklyTypes};
+      if (!win.Blockly) {
+        await loadBrowserScript('/vendor/blockly/blockly.min.js');
       }
+      const BlocklyModule = win.Blockly;
+      if (!BlocklyModule) {
+        throw new Error('Blockly failed to initialize on window');
+      }
+      this.Blockly = BlocklyModule;
+
+      if (!globalBlocksRegistered) {
+        globalBlocksRegistered = true;
+        const missingDefs = getAllBlockDefinitions().filter(
+          (def) => !BlocklyModule.Blocks[String(def['type'] || '')],
+        );
+        if (missingDefs.length > 0) {
+          BlocklyModule.common.defineBlocksWithJsonArray(missingDefs);
+        }
+      }
+
+      this.injectWorkspaceWithStyle(BlocklyModule, untracked(() => this.activeStyleId()));
+
+      this.resizeObserver = new ResizeObserver(() => {
+        if (this.workspace && this.Blockly) {
+          this.Blockly.svgResize(this.workspace);
+        }
+      });
+      this.resizeObserver.observe(this.blocklyHost.nativeElement);
+    } catch (err) {
+      console.error('Failed to initialize Blockly editor:', err);
     }
-
-    this.injectWorkspaceWithStyle(BlocklyModule, untracked(() => this.activeStyleId()));
-
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.workspace && this.Blockly) {
-        this.Blockly.svgResize(this.workspace);
-      }
-    });
-    this.resizeObserver.observe(this.blocklyHost.nativeElement);
   }
 
   private injectWorkspaceWithStyle(BlocklyModule: typeof BlocklyTypes, styleId: BlocklyStyleId): void {
@@ -486,6 +498,7 @@ export class BlocklyEditorComponent implements OnDestroy {
     this.lastFlyoutKey = `${styleId}::${initialCat.id}::${varNames.join(',')}::${listNames.join(',')}::${procNames.join(',')}`;
 
     this.workspace = BlocklyModule.inject(this.blocklyHost.nativeElement, {
+      media: '/vendor/blockly/media/',
       renderer: spec.renderer,
       theme,
       toolbox: {

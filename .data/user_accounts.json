@@ -1,0 +1,18 @@
+{
+  "users": [
+    {
+      "id": "user_mahigo_maker",
+      "username": "MahigoMaker",
+      "email": "maker@mahigo.local",
+      "avatar": "🐬",
+      "bio": "Mahigo Gamulars Senior Game Creator",
+      "createdAt": 1796373600531
+    }
+  ],
+  "passwords": [
+    [
+      "user_mahigo_maker",
+      "mahigo123"
+    ]
+  ]
+}

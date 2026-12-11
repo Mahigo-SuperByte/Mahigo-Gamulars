@@ -30,6 +30,26 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "src/assets"
+              },
+              {
+                "glob": "blockly.min.js",
+                "input": "node_modules/blockly",
+                "output": "vendor/blockly"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/blockly/media",
+                "output": "vendor/blockly/media"
+              },
+              {
+                "glob": "litegraph.min.js",
+                "input": "node_modules/litegraph.js/build",
+                "output": "vendor/litegraph"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/monaco-editor/min/vs",
+                "output": "vendor/monaco/vs"
               }
             ],
             "styles": [
