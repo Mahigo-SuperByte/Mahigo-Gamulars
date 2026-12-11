@@ -52,7 +52,8 @@ export class StudioService {
 
   readonly vm = new MahigoScratchVm();
 
-  readonly screenMode = signal<'title' | 'studio'>('title');
+  readonly screenMode = signal<'title' | 'studio' | 'about'>('title');
+  readonly aboutReturnTarget = signal<'title' | 'studio'>('title');
   readonly playModalOpen = signal<boolean>(false);
   readonly gameShellState = signal<GameShellState>('title');
   readonly workspaceLayout = signal<WorkspaceLayoutMode>('standard');
@@ -106,7 +107,9 @@ export class StudioService {
     if (this.isBrowser) {
       this.applyDomTheme(this.addons().theme);
       const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1') {
+      if (params.get('page') === 'about' || window.location.pathname === '/about') {
+        this.screenMode.set('about');
+      } else if (params.get('autostart') === '1') {
         this.screenMode.set('studio');
         this.gameShellState.set('playing');
       }
@@ -218,6 +221,78 @@ export class StudioService {
     this.playModalOpen.set(false);
     this.screenMode.set('title');
     this.gameShellState.set('title');
+    this.syncBodyState();
+  }
+
+  openAboutUs(): void {
+    const cur = this.screenMode();
+    if (cur === 'title' || cur === 'studio') {
+      this.aboutReturnTarget.set(cur);
+    }
+    this.playModalOpen.set(false);
+    this.screenMode.set('about');
+    this.syncBodyState();
+    if (this.isBrowser) {
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+  }
+
+  closeAboutUs(): void {
+    const dest = this.aboutReturnTarget();
+    this.screenMode.set(dest);
+    if (dest === 'studio') {
+      this.gameShellState.set('playing');
+    } else {
+      this.gameShellState.set('title');
+    }
+    this.syncBodyState();
+  }
+
+  openAboutUs(): void {
+    const cur = this.screenMode();
+    if (cur === 'title' || cur === 'studio') {
+      this.aboutReturnTarget.set(cur);
+    }
+    this.playModalOpen.set(false);
+    this.screenMode.set('about');
+    this.syncBodyState();
+    if (this.isBrowser) {
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+  }
+
+  closeAboutUs(): void {
+    const dest = this.aboutReturnTarget();
+    this.screenMode.set(dest);
+    if (dest === 'studio') {
+      this.gameShellState.set('playing');
+    } else {
+      this.gameShellState.set('title');
+    }
+    this.syncBodyState();
+  }
+
+  openAboutUs(): void {
+    const cur = this.screenMode();
+    if (cur === 'title' || cur === 'studio') {
+      this.aboutReturnTarget.set(cur);
+    }
+    this.playModalOpen.set(false);
+    this.screenMode.set('about');
+    this.syncBodyState();
+    if (this.isBrowser) {
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+  }
+
+  closeAboutUs(): void {
+    const dest = this.aboutReturnTarget();
+    this.screenMode.set(dest);
+    if (dest === 'studio') {
+      this.gameShellState.set('playing');
+    } else {
+      this.gameShellState.set('title');
+    }
     this.syncBodyState();
   }
 

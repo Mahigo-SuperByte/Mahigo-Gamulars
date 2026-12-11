@@ -1039,6 +1039,60 @@ app.delete('/api/mahigo/projects/:id', (req, res) => {
   }
 });
 
+app.post('/api/mahigo/contact', (req, res) => {
+  const name = String(req.body?.name ?? '').trim().slice(0, 120);
+  const email = String(req.body?.email ?? '').trim().slice(0, 160);
+  const topic = String(req.body?.topic ?? 'General Question').trim().slice(0, 80);
+  const message = String(req.body?.message ?? '').trim().slice(0, 2000);
+
+  if (!name || name.length < 2) {
+    res.status(400).json({ok: false, error: 'Please enter your name.'});
+    return;
+  }
+  const atIdx = email.indexOf('@');
+  const dotIdx = atIdx > 0 ? email.indexOf('.', atIdx + 2) : -1;
+  if (!email || atIdx < 1 || dotIdx < 0 || dotIdx >= email.length - 1) {
+    res.status(400).json({ok: false, error: 'Please provide a valid email address.'});
+    return;
+  }
+  if (!message || message.length < 5) {
+    res.status(400).json({ok: false, error: 'Please include a brief message.'});
+    return;
+  }
+
+  const record = {
+    id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    email,
+    topic,
+    message,
+    recipient: 'fossguru7@gmail.com',
+    createdAt: Date.now(),
+  };
+
+  try {
+    ensureDataDir();
+    const contactFile = resolve(DATA_DIR, 'contact_messages.json');
+    let existing: unknown[] = [];
+    if (existsSync(contactFile)) {
+      const parsed = JSON.parse(readFileSync(contactFile, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        existing = parsed;
+      }
+    }
+    existing.unshift(record);
+    writeFileSync(contactFile, JSON.stringify(existing.slice(0, 200), null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to store contact message:', err);
+  }
+
+  res.status(201).json({
+    ok: true,
+    id: record.id,
+    message: `Thanks ${name}! Your message for Mahigo Gamulars (fossguru7@gmail.com) has been recorded.`,
+  });
+});
+
 // Community Published Projects Endpoints
 app.get('/api/mahigo/published', (req, res) => {
   const q = typeof req.query['q'] === 'string' ? req.query['q'].toLowerCase().trim() : '';
@@ -1157,6 +1211,60 @@ app.post('/api/mahigo/published/:id/like', (req, res) => {
   } else {
     res.status(404).json({ok: false, error: 'Project not found'});
   }
+});
+
+app.post('/api/mahigo/contact', (req, res) => {
+  const name = String(req.body?.name ?? '').trim().slice(0, 120);
+  const email = String(req.body?.email ?? '').trim().slice(0, 160);
+  const topic = String(req.body?.topic ?? 'General Question').trim().slice(0, 80);
+  const message = String(req.body?.message ?? '').trim().slice(0, 2000);
+
+  if (!name || name.length < 2) {
+    res.status(400).json({ok: false, error: 'Please enter your name.'});
+    return;
+  }
+  const atIdx = email.indexOf('@');
+  const dotIdx = atIdx > 0 ? email.indexOf('.', atIdx + 2) : -1;
+  if (!email || atIdx < 1 || dotIdx < 0 || dotIdx >= email.length - 1) {
+    res.status(400).json({ok: false, error: 'Please provide a valid email address.'});
+    return;
+  }
+  if (!message || message.length < 5) {
+    res.status(400).json({ok: false, error: 'Please include a brief message.'});
+    return;
+  }
+
+  const record = {
+    id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    email,
+    topic,
+    message,
+    recipient: 'fossguru7@gmail.com',
+    createdAt: Date.now(),
+  };
+
+  try {
+    ensureDataDir();
+    const contactFile = resolve(DATA_DIR, 'contact_messages.json');
+    let existing: unknown[] = [];
+    if (existsSync(contactFile)) {
+      const parsed = JSON.parse(readFileSync(contactFile, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        existing = parsed;
+      }
+    }
+    existing.unshift(record);
+    writeFileSync(contactFile, JSON.stringify(existing.slice(0, 200), null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to store contact message:', err);
+  }
+
+  res.status(201).json({
+    ok: true,
+    id: record.id,
+    message: `Thanks ${name}! Your message for Mahigo Gamulars (fossguru7@gmail.com) has been recorded.`,
+  });
 });
 
 /**

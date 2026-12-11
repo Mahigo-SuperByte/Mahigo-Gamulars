@@ -71,6 +71,36 @@ import {StudioService} from '../services/studio.service';
             <span>Online Server Showcase</span>
           </button>
 
+          <button
+            type="button"
+            (click)="studio.openAboutUs()"
+            data-testid="title-about-btn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span class="material-icons text-[18px]" aria-hidden="true">info</span>
+            <span>About Us</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="studio.openAboutUs()"
+            data-testid="title-about-btn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span class="material-icons text-[18px]" aria-hidden="true">info</span>
+            <span>About Us</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="studio.openAboutUs()"
+            data-testid="title-about-btn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span class="material-icons text-[18px]" aria-hidden="true">info</span>
+            <span>About Us</span>
+          </button>
+
           <label
             class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--m-primary-hover)] bg-white border border-[var(--m-border-strong)] rounded-lg hover:bg-[var(--m-tint)] transition-colors whitespace-nowrap shrink-0"
           >
@@ -206,6 +236,39 @@ import {StudioService} from '../services/studio.service';
         </div>
       </section>
 
+      <!-- Quiet Footer with About Us, Fluxer & Contact Email -->
+      <footer class="w-full border-t border-[var(--m-border)] bg-[var(--m-surface)]/70">
+        <div class="w-full max-w-[1360px] mx-auto px-6 lg:px-10 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--m-muted)]">
+          <div class="flex items-center gap-3">
+            <span class="font-semibold text-[var(--m-ink)]">Mahigo Gamulars</span>
+            <button
+              type="button"
+              (click)="studio.openAboutUs()"
+              data-testid="footer-about-btn"
+              class="text-[var(--m-primary-hover)] font-semibold hover:underline cursor-pointer"
+            >
+              About Mahigo Gamulars
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-5">
+            <a
+              href="https://fluxer.gg/yjqeSH0f"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-[var(--m-ink)] font-medium transition-colors"
+            >
+              Fluxer (Alternative Discord): https://fluxer.gg/yjqeSH0f
+            </a>
+            <a
+              href="mailto:fossguru7@gmail.com"
+              class="hover:text-[var(--m-ink)] font-medium transition-colors"
+            >
+              Contact: fossguru7@gmail.com
+            </a>
+          </div>
+        </div>
+      </footer>
+
       @if (auth.authModalOpen()) {
         <app-auth-modal />
       }
@@ -241,7 +304,7 @@ export class TitleScreenComponent {
     if (this.studio.screenMode() !== 'title') return;
     if (ev.key === 'Enter' || ev.key === ' ') {
       const activeTag = (document.activeElement?.tagName || '').toLowerCase();
-      if (activeTag === 'input' || activeTag === 'button' || activeTag === 'label') return;
+      if (activeTag === 'input' || activeTag === 'button' || activeTag === 'label' || activeTag === 'a') return;
       ev.preventDefault();
       this.startDefault();
     }

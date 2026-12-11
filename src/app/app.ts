@@ -1,5 +1,8 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {AboutPageComponent} from './components/about-page.component';
+import {AboutPageComponent} from './components/about-page.component';
+import {AboutPageComponent} from './components/about-page.component';
 import {AddonsModalComponent} from './components/addons-modal.component';
 import {AiModalComponent} from './components/ai-modal.component';
 import {AuthModalComponent} from './components/auth-modal.component';
@@ -27,6 +30,7 @@ import {EditorTab, StudioService} from './services/studio.service';
   imports: [
     FormsModule,
     TitleScreenComponent,
+    AboutPageComponent,
     BlocklyEditorComponent,
     WorkflowEditorComponent,
     CodeEditorComponent,
@@ -47,6 +51,8 @@ import {EditorTab, StudioService} from './services/studio.service';
   template: `
     @if (studio.screenMode() === 'title') {
       <app-title-screen />
+    } @else if (studio.screenMode() === 'about') {
+      <app-about-page />
     } @else {
       <div class="min-h-screen flex flex-col bg-[var(--m-bg)] text-[var(--m-ink)]">
         <!-- Studio Top Bar -->
@@ -241,6 +247,39 @@ import {EditorTab, StudioService} from './services/studio.service';
                 <span>Sign In</span>
               </button>
             }
+
+            <button
+              type="button"
+              (click)="studio.openAboutUs()"
+              data-testid="studio-about-btn"
+              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              title="About Mahigo Gamulars, Fluxer Social Media &amp; Contact Us"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">info</span>
+              <span>About Us</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="studio.openAboutUs()"
+              data-testid="studio-about-btn"
+              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              title="About Mahigo Gamulars, Fluxer Social Media &amp; Contact Us"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">info</span>
+              <span>About Us</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="studio.openAboutUs()"
+              data-testid="studio-about-btn"
+              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-header-deep)] hover:opacity-90 border border-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              title="About Mahigo Gamulars, Fluxer Social Media &amp; Contact Us"
+            >
+              <span class="material-icons text-[14px]" aria-hidden="true">info</span>
+              <span>About Us</span>
+            </button>
 
             <button
               type="button"
