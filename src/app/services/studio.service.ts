@@ -924,12 +924,6 @@ export class StudioService {
     this.syncBodyState();
   }
 
-  async exportAsSb3(): Promise<void> {
-    const blob = await exportSb3Blob(this.project());
-    const safeName = this.project().title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'mahigo-game';
-    this.downloadBlob(blob, `${safeName}.sb3`);
-    this.showNotice(`Exported ${safeName}.sb3 (Scratch 3.0 Archive)`);
-  }
 
   async exportAsGlory(): Promise<void> {
     const watchVars = this.vm.kudwasm.getWatchNames();

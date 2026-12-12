@@ -268,15 +268,6 @@ import {EditorTab, StudioService} from './services/studio.service';
               <span>AI CDN</span>
             </button>
 
-            <button
-              type="button"
-              (click)="studio.exportAsSb3()"
-              title="Export .SB3 Archive"
-              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--m-tint)] hover:bg-white text-[var(--m-primary-hover)] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <span class="material-icons text-[14px]" aria-hidden="true">download</span>
-              <span>.SB3</span>
-            </button>
 
             <button
               type="button"
