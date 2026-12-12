@@ -24,6 +24,9 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
     '(window:keyup)': 'onKeyUp($event)',
     '(window:mouseup)': 'onMouseUp($event)',
     '(window:blur)': 'onBlur()',
+    '(window:touchend)': 'onJoystickEnd()',
+    '(window:mousemove)': 'onJoystickMove($event)',
+    '(window:touchmove)': 'onJoystickMove($event)',
   },
   template: `
     <div
@@ -166,77 +169,39 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
         </div>
       </div>
 
-      <!-- Virtual Mobile & Tablet Game Controller (Joystick circle, WASD, Arrows, Numbers, Space) - Shown ONLY on mobile and tablets -->
+      <!-- Virtual Mobile & Tablet Game Controller (Smooth Analog Draggable Joystick, Numbers, Space) - Shown ONLY on mobile and tablets -->
       @if (isMobileOrTablet()) {
-        <div class="px-4 py-3 bg-black/60 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <!-- Directional D-Pad / Virtual Joystick & WASD -->
+        <div class="px-4 py-3 bg-black/70 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <!-- Smooth Analog Draggable Joystick -->
           <div class="flex items-center gap-3">
-            <div class="relative w-32 h-32 rounded-full bg-white/10 border-2 border-white/25 flex items-center justify-center select-none shadow-inner">
-              <!-- Center Joystick Knob -->
+            <div
+              #joystickBase
+              (touchstart)="onJoystickStart($event)"
+              (mousedown)="onJoystickStart($event)"
+              class="relative w-32 h-32 rounded-full bg-white/10 border-2 border-white/25 flex items-center justify-center select-none shadow-inner touch-none cursor-pointer"
+            >
+              <!-- Center Draggable Knob -->
               <div
-                class="absolute w-10 h-10 rounded-full bg-blue-500 border-2 border-white shadow-md flex items-center justify-center transition-transform duration-75 pointer-events-none"
+                class="absolute w-12 h-12 rounded-full bg-blue-500 border-2 border-white shadow-lg flex items-center justify-center pointer-events-none"
                 [style.transform]="joystickTransform()"
               >
-                <div class="w-2.5 h-2.5 rounded-full bg-white/90"></div>
+                <div class="w-3 h-3 rounded-full bg-white"></div>
               </div>
 
-              <!-- Up Button (ArrowUp / W) -->
-              <button
-                type="button"
-                (touchstart)="pressVirtualKey('ArrowUp', 'w', $event)"
-                (touchend)="releaseVirtualKey('ArrowUp', 'w', $event)"
-                (mousedown)="pressVirtualKey('ArrowUp', 'w')"
-                (mouseup)="releaseVirtualKey('ArrowUp', 'w')"
-                class="absolute top-1 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer font-bold text-xs"
-                title="Up / W"
-              >
-                ▲
-              </button>
-              <!-- Down Button (ArrowDown / S) -->
-              <button
-                type="button"
-                (touchstart)="pressVirtualKey('ArrowDown', 's', $event)"
-                (touchend)="releaseVirtualKey('ArrowDown', 's', $event)"
-                (mousedown)="pressVirtualKey('ArrowDown', 's')"
-                (mouseup)="releaseVirtualKey('ArrowDown', 's')"
-                class="absolute bottom-1 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer font-bold text-xs"
-                title="Down / S"
-              >
-                ▼
-              </button>
-              <!-- Left Button (ArrowLeft / A) -->
-              <button
-                type="button"
-                (touchstart)="pressVirtualKey('ArrowLeft', 'a', $event)"
-                (touchend)="releaseVirtualKey('ArrowLeft', 'a', $event)"
-                (mousedown)="pressVirtualKey('ArrowLeft', 'a')"
-                (mouseup)="releaseVirtualKey('ArrowLeft', 'a')"
-                class="absolute left-1 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer font-bold text-xs"
-                title="Left / A"
-              >
-                ◄
-              </button>
-              <!-- Right Button (ArrowRight / D) -->
-              <button
-                type="button"
-                (touchstart)="pressVirtualKey('ArrowRight', 'd', $event)"
-                (touchend)="releaseVirtualKey('ArrowRight', 'd', $event)"
-                (mousedown)="pressVirtualKey('ArrowRight', 'd')"
-                (mouseup)="releaseVirtualKey('ArrowRight', 'd')"
-                class="absolute right-1 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer font-bold text-xs"
-                title="Right / D"
-              >
-                ►
-              </button>
+              <!-- Direction Guide Indicators -->
+              <span class="absolute top-1 text-[10px] text-white/50 font-bold pointer-events-none">▲ W</span>
+              <span class="absolute bottom-1 text-[10px] text-white/50 font-bold pointer-events-none">▼ S</span>
+              <span class="absolute left-1.5 text-[10px] text-white/50 font-bold pointer-events-none">◄ A</span>
+              <span class="absolute right-1.5 text-[10px] text-white/50 font-bold pointer-events-none">► D</span>
             </div>
             <div class="text-[11px] text-white/80 space-y-0.5">
-              <div class="font-bold text-blue-400">Mobile Joystick</div>
-              <div class="text-[10px] text-white/60">Touch &amp; Tablet Virtual D-Pad</div>
+              <div class="font-bold text-blue-400">Smooth Joystick</div>
+              <div class="text-[10px] text-white/60">Drag anywhere to move (No Drift)</div>
             </div>
           </div>
 
-          <!-- Action Buttons (Space, Numbers 1-3, WASD quick bar) -->
-          <div class="flex items-center gap-2.5">
+          <!-- Action Buttons (Space, Numbers 1-3) -->
+          <div class="flex items-center gap-3">
             <!-- Number 1..3 Quick Keys -->
             <div class="flex items-center gap-1.5">
               <button
@@ -278,7 +243,7 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
               (touchend)="releaseVirtualKey(' ', ' ', $event)"
               (mousedown)="pressVirtualKey(' ', ' ')"
               (mouseup)="releaseVirtualKey(' ', ' ')"
-              class="px-5 h-11 rounded-2xl bg-amber-500 hover:bg-amber-600 border border-amber-300 font-display font-extrabold text-xs text-slate-950 flex items-center justify-center shadow-lg active:scale-95 cursor-pointer"
+              class="px-6 h-11 rounded-2xl bg-amber-500 hover:bg-amber-600 border border-amber-300 font-display font-extrabold text-xs text-slate-950 flex items-center justify-center shadow-lg active:scale-95 cursor-pointer"
             >
               SPACE (Jump)
             </button>
@@ -291,6 +256,7 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
 export class PlayModeModalComponent implements OnDestroy {
   @ViewChild('playCanvas') playCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('playWebglCanvas') playWebglCanvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('joystickBase') joystickBase?: ElementRef<HTMLElement>;
 
   readonly studio = inject(StudioService);
   private readonly platformId = inject(PLATFORM_ID);
@@ -302,6 +268,9 @@ export class PlayModeModalComponent implements OnDestroy {
     this.studio.project().variables.filter((v) => v.visible),
   );
   private lastPointer = {x: 0, y: 0};
+
+  readonly joystickOffset = signal<{x: number; y: number}>({x: 0, y: 0});
+  private isDraggingJoystick = false;
 
   constructor() {
     afterNextRender(() => {
@@ -322,39 +291,83 @@ export class PlayModeModalComponent implements OnDestroy {
     });
   }
 
-  readonly activeVirtualKeys = signal<Set<string>>(new Set());
-
   readonly joystickTransform = computed(() => {
-    const keys = this.activeVirtualKeys();
-    let dx = 0;
-    let dy = 0;
-    if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) dx -= 20;
-    if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) dx += 20;
-    if (keys.has('ArrowUp') || keys.has('w') || keys.has('W')) dy -= 20;
-    if (keys.has('ArrowDown') || keys.has('s') || keys.has('S')) dy += 20;
-    return `translate(${dx}px, ${dy}px)`;
+    const pos = this.joystickOffset();
+    return `translate(${pos.x}px, ${pos.y}px)`;
   });
+
+  onJoystickStart(ev: TouchEvent | MouseEvent): void {
+    ev.preventDefault();
+    this.isDraggingJoystick = true;
+    this.updateJoystickPosition(ev);
+  }
+
+  onJoystickMove(ev: TouchEvent | MouseEvent): void {
+    if (!this.isDraggingJoystick) return;
+    ev.preventDefault();
+    this.updateJoystickPosition(ev);
+  }
+
+  onJoystickEnd(): void {
+    if (!this.isDraggingJoystick) return;
+    this.isDraggingJoystick = false;
+    this.joystickOffset.set({x: 0, y: 0});
+    this.studio.vm.setKeyDown('ArrowLeft', false);
+    this.studio.vm.setKeyDown('a', false);
+    this.studio.vm.setKeyDown('ArrowRight', false);
+    this.studio.vm.setKeyDown('d', false);
+    this.studio.vm.setKeyDown('ArrowUp', false);
+    this.studio.vm.setKeyDown('w', false);
+    this.studio.vm.setKeyDown('ArrowDown', false);
+    this.studio.vm.setKeyDown('s', false);
+  }
+
+  private updateJoystickPosition(ev: TouchEvent | MouseEvent): void {
+    const baseEl = this.joystickBase?.nativeElement;
+    if (!baseEl) return;
+    const rect = baseEl.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const clientX = 'touches' in ev ? ev.touches[0].clientX : ev.clientX;
+    const clientY = 'touches' in ev ? ev.touches[0].clientY : ev.clientY;
+
+    let dx = clientX - centerX;
+    let dy = clientY - centerY;
+
+    const maxRadius = 40;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > maxRadius) {
+      dx = (dx / dist) * maxRadius;
+      dy = (dy / dist) * maxRadius;
+    }
+
+    this.joystickOffset.set({x: Math.round(dx), y: Math.round(dy)});
+
+    const threshold = 6;
+    const left = dx < -threshold;
+    const right = dx > threshold;
+    const up = dy < -threshold;
+    const down = dy > threshold;
+
+    this.studio.vm.setKeyDown('ArrowLeft', left);
+    this.studio.vm.setKeyDown('a', left);
+    this.studio.vm.setKeyDown('ArrowRight', right);
+    this.studio.vm.setKeyDown('d', right);
+    this.studio.vm.setKeyDown('ArrowUp', up);
+    this.studio.vm.setKeyDown('w', up);
+    this.studio.vm.setKeyDown('ArrowDown', down);
+    this.studio.vm.setKeyDown('s', down);
+  }
 
   pressVirtualKey(key1: string, key2?: string, ev?: Event): void {
     if (ev) ev.preventDefault();
-    this.activeVirtualKeys.update((set: Set<string>) => {
-      const next = new Set(set);
-      next.add(key1);
-      if (key2) next.add(key2);
-      return next;
-    });
     this.studio.vm.setKeyDown(key1, true);
     if (key2) this.studio.vm.setKeyDown(key2, true);
   }
 
   releaseVirtualKey(key1: string, key2?: string, ev?: Event): void {
     if (ev) ev.preventDefault();
-    this.activeVirtualKeys.update((set: Set<string>) => {
-      const next = new Set(set);
-      next.delete(key1);
-      if (key2) next.delete(key2);
-      return next;
-    });
     this.studio.vm.setKeyDown(key1, false);
     if (key2) this.studio.vm.setKeyDown(key2, false);
   }
