@@ -660,7 +660,7 @@ export class AboutPageComponent {
     }
   }
 
-  async copyText(value: string, key: 'fluxer' | 'email'): Promise<void> {
+  async copyText(value: string, key: 'fluxer' | 'lemmy' | 'email'): Promise<void> {
     if (!this.studio.isBrowser) return;
     try {
       await navigator.clipboard.writeText(value);
