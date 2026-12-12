@@ -336,6 +336,61 @@ interface CapabilityItem {
                 </div>
               </div>
 
+              <!-- Lemmy (Reddit Alternative) Community Card -->
+              <div
+                data-testid="about-lemmy-card"
+                class="p-6 rounded-2xl border border-[var(--m-border-strong)] bg-[var(--m-surface)] shadow-xs space-y-4"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center shrink-0">
+                      <mat-icon class="!text-[22px] !w-[22px] !h-[22px] text-orange-600">hub</mat-icon>
+                    </div>
+                    <div>
+                      <h3 class="font-display font-bold text-lg text-[var(--m-ink)]">
+                        Lemmy (Reddit Alternative)
+                      </h3>
+                      <p class="text-xs text-[var(--m-muted)]">
+                        Mahigo Gamulars Community
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="text-sm leading-relaxed text-[var(--m-muted)]">
+                  Subscribe to our Lemmy community to discuss game design ideas, share custom sprite packages, and vote on upcoming features.
+                </p>
+
+                <div class="p-3 rounded-lg bg-[var(--m-soft)] border border-[var(--m-border)] font-mono text-xs text-[var(--m-ink)] break-all">
+                  https://lemmy.world/c/MahigoGamulars
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <a
+                    href="https://lemmy.world/c/MahigoGamulars"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="about-lemmy-link"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl transition-colors whitespace-nowrap shadow-xs"
+                  >
+                    <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">open_in_new</mat-icon>
+                    <span>Visit on Lemmy</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    (click)="copyText('https://lemmy.world/c/MahigoGamulars', 'lemmy')"
+                    data-testid="about-copy-lemmy-btn"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold text-[var(--m-primary-hover)] bg-[var(--m-surface)] border border-[var(--m-border-strong)] hover:bg-[var(--m-tint)] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">
+                      {{ copiedKey() === 'lemmy' ? 'check' : 'content_copy' }}
+                    </mat-icon>
+                    <span>{{ copiedKey() === 'lemmy' ? 'Copied Community Link' : 'Copy Community URL' }}</span>
+                  </button>
+                </div>
+              </div>
+
               <!-- Quick Community & Template Links -->
               <div class="p-5 rounded-2xl border border-[var(--m-border)] bg-[var(--m-soft)] space-y-3">
                 <h3 class="font-display font-bold text-sm text-[var(--m-ink)]">
@@ -525,7 +580,15 @@ interface CapabilityItem {
               rel="noopener noreferrer"
               class="hover:text-[var(--m-ink)] font-medium transition-colors"
             >
-              Fluxer (Alternative Discord): https://fluxer.gg/yjqeSH0f
+              Fluxer: https://fluxer.gg/yjqeSH0f
+            </a>
+            <a
+              href="https://lemmy.world/c/MahigoGamulars"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-[var(--m-ink)] font-medium transition-colors"
+            >
+              Lemmy: https://lemmy.world/c/MahigoGamulars
             </a>
             <a
               href="mailto:fossguru7@gmail.com"
@@ -551,7 +614,7 @@ export class AboutPageComponent {
   readonly auth = inject(AuthService);
   readonly totalTemplates = TOTAL_TEMPLATE_COUNT;
 
-  readonly copiedKey = signal<'fluxer' | 'email' | null>(null);
+  readonly copiedKey = signal<'fluxer' | 'lemmy' | 'email' | null>(null);
   readonly submitting = signal<boolean>(false);
   readonly submitFeedback = signal<{ok: boolean; text: string} | null>(null);
 
