@@ -52,8 +52,8 @@ export class StudioService {
 
   readonly vm = new MahigoScratchVm();
 
-  readonly screenMode = signal<'title' | 'studio' | 'about'>('title');
-  readonly aboutReturnTarget = signal<'title' | 'studio'>('title');
+  readonly screenMode = signal<'title' | 'studio' | 'about'>('studio');
+  readonly aboutReturnTarget = signal<'title' | 'studio'>('studio');
   readonly playModalOpen = signal<boolean>(false);
   readonly gameShellState = signal<GameShellState>('title');
   readonly workspaceLayout = signal<WorkspaceLayoutMode>('standard');
