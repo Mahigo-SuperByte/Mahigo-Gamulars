@@ -7,6 +7,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {StudioService} from '../services/studio.service';
@@ -162,6 +163,126 @@ import {EsrbBadgeComponent} from './esrb-badge.component';
           }
         </div>
       </div>
+
+      <!-- Virtual Mobile Game Controller (Joystick circle, WASD/Arrows, Space, Numbers) -->
+      <div class="px-6 py-4 bg-black/40 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+        <!-- Directional D-Pad / Virtual Joystick -->
+        <div class="flex items-center gap-3">
+          <div class="relative w-36 h-36 rounded-full bg-white/10 border-2 border-white/20 flex items-center justify-center select-none shadow-inner">
+            <!-- Center Joystick Knob -->
+            <div
+              class="absolute w-12 h-12 rounded-full bg-blue-500 border-2 border-white shadow-md flex items-center justify-center transition-transform duration-75 pointer-events-none"
+              [style.transform]="joystickTransform()"
+            >
+              <div class="w-3 h-3 rounded-full bg-white/80"></div>
+            </div>
+
+            <!-- Up Button -->
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey('ArrowUp', $event)"
+              (touchend)="releaseVirtualKey('ArrowUp', $event)"
+              (mousedown)="pressVirtualKey('ArrowUp')"
+              (mouseup)="releaseVirtualKey('ArrowUp')"
+              class="absolute top-1 w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer"
+              title="Up Arrow"
+            >
+              <span class="material-icons text-lg">arrow_drop_up</span>
+            </button>
+            <!-- Down Button -->
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey('ArrowDown', $event)"
+              (touchend)="releaseVirtualKey('ArrowDown', $event)"
+              (mousedown)="pressVirtualKey('ArrowDown')"
+              (mouseup)="releaseVirtualKey('ArrowDown')"
+              class="absolute bottom-1 w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer"
+              title="Down Arrow"
+            >
+              <span class="material-icons text-lg">arrow_drop_down</span>
+            </button>
+            <!-- Left Button -->
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey('ArrowLeft', $event)"
+              (touchend)="releaseVirtualKey('ArrowLeft', $event)"
+              (mousedown)="pressVirtualKey('ArrowLeft')"
+              (mouseup)="releaseVirtualKey('ArrowLeft')"
+              class="absolute left-1 w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer"
+              title="Left Arrow"
+            >
+              <span class="material-icons text-lg">arrow_left</span>
+            </button>
+            <!-- Right Button -->
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey('ArrowRight', $event)"
+              (touchend)="releaseVirtualKey('ArrowRight', $event)"
+              (mousedown)="pressVirtualKey('ArrowRight')"
+              (mouseup)="releaseVirtualKey('ArrowRight')"
+              class="absolute right-1 w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 flex items-center justify-center text-white active:scale-95 cursor-pointer"
+              title="Right Arrow"
+            >
+              <span class="material-icons text-lg">arrow_right</span>
+            </button>
+          </div>
+          <div class="hidden sm:block text-[11px] text-white/70 space-y-0.5">
+            <div class="font-bold text-white">Virtual Joystick</div>
+            <div>Supports Touch &amp; Click</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons (Space, Click, Numbers) -->
+        <div class="flex flex-col sm:flex-row items-center gap-3">
+          <div class="flex items-center gap-2">
+            <!-- Number 1..3 Quick Keys -->
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey('1', $event)"
+              (touchend)="releaseVirtualKey('1', $event)"
+              (mousedown)="pressVirtualKey('1')"
+              (mouseup)="releaseVirtualKey('1')"
+              class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 font-mono font-bold text-sm text-white flex items-center justify-center active:scale-95 cursor-pointer"
+            >
+              1
+            </button>
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey('2', $event)"
+              (touchend)="releaseVirtualKey('2', $event)"
+              (mousedown)="pressVirtualKey('2')"
+              (mouseup)="releaseVirtualKey('2')"
+              class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 font-mono font-bold text-sm text-white flex items-center justify-center active:scale-95 cursor-pointer"
+            >
+              2
+            </button>
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey('3', $event)"
+              (touchend)="releaseVirtualKey('3', $event)"
+              (mousedown)="pressVirtualKey('3')"
+              (mouseup)="releaseVirtualKey('3')"
+              class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 font-mono font-bold text-sm text-white flex items-center justify-center active:scale-95 cursor-pointer"
+            >
+              3
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Space / Action Button -->
+            <button
+              type="button"
+              (touchstart)="pressVirtualKey(' ', $event)"
+              (touchend)="releaseVirtualKey(' ', $event)"
+              (mousedown)="pressVirtualKey(' ')"
+              (mouseup)="releaseVirtualKey(' ')"
+              class="px-6 h-12 rounded-2xl bg-amber-500 hover:bg-amber-600 border border-amber-300 font-display font-extrabold text-sm text-slate-950 flex items-center justify-center shadow-lg active:scale-95 cursor-pointer"
+            >
+              SPACE (Jump)
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   `,
 })
@@ -186,6 +307,39 @@ export class PlayModeModalComponent implements OnDestroy {
         this.playCanvas.nativeElement.focus();
       }
     });
+  }
+
+  readonly activeVirtualKeys = signal<Set<string>>(new Set());
+
+  readonly joystickTransform = computed(() => {
+    const keys = this.activeVirtualKeys();
+    let dx = 0;
+    let dy = 0;
+    if (keys.has('ArrowLeft')) dx -= 22;
+    if (keys.has('ArrowRight')) dx += 22;
+    if (keys.has('ArrowUp')) dy -= 22;
+    if (keys.has('ArrowDown')) dy += 22;
+    return `translate(${dx}px, ${dy}px)`;
+  });
+
+  pressVirtualKey(key: string, ev?: Event): void {
+    if (ev) ev.preventDefault();
+    this.activeVirtualKeys.update((set: Set<string>) => {
+      const next = new Set(set);
+      next.add(key);
+      return next;
+    });
+    this.studio.vm.setKeyDown(key, true);
+  }
+
+  releaseVirtualKey(key: string, ev?: Event): void {
+    if (ev) ev.preventDefault();
+    this.activeVirtualKeys.update((set: Set<string>) => {
+      const next = new Set(set);
+      next.delete(key);
+      return next;
+    });
+    this.studio.vm.setKeyDown(key, false);
   }
 
   onKeyDown(ev: KeyboardEvent): void {
