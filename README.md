@@ -1,53 +1,50 @@
 # Mahigo Gamulars 🎮✨
 
-<details>
-<summary>🎨 View Banner Logo SVG Code</summary>
 
-```xml
-<svg width="720" height="220" viewBox="0 0 720 220" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1D4ED8" />
-      <stop offset="50%" stop-color="#2563EB" />
-      <stop offset="100%" stop-color="#1E40AF" />
-    </linearGradient>
-    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.15" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05" />
-    </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.35" />
-    </filter>
-  </defs>
+<img width="1344" height="756" alt="Gemini_Generated_Image_4vvsxo4vvsxo4vvs" src="https://github.com/user-attachments/assets/eded7012-2b5c-4290-881a-b4be270702d8" />
 
-  <!-- Background Card -->
-  <rect x="10" y="10" width="700" height="200" rx="24" fill="url(#bgGrad)" filter="url(#shadow)" />
+## 🌟 Overview
 
-  <!-- Decorative Grid / Glow Lines -->
-  <path d="M 50 110 L 670 110" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="2" stroke-dasharray="8 8" />
-  <circle cx="100" cy="60" r="35" fill="#FFFFFF" fill-opacity="0.08" />
-  <circle cx="620" cy="160" r="45" fill="#FFFFFF" fill-opacity="0.06" />
+**Mahigo Gamulars** is an advanced, high-performance web-based game creation studio built for creators, students, and game developers. It combines powerful visual programming (Blockly Scratch blocks, Workflow nodes, and Code editors), multi-layered sprite costume editors, 3D world creation, WebAssembly (KudWasm), and custom API integrations into a sleek, responsive workspace.
 
-  <!-- Logo Icon Mark -->
-  <g transform="translate(45, 45)">
-    <rect x="0" y="0" width="90" height="90" rx="20" fill="#FFFFFF" filter="url(#shadow)" />
-    <path d="M22 65 L36 30 L48 52 L60 30 L74 65" fill="none" stroke="#2563EB" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
-    <circle cx="48" cy="22" r="5" fill="#2563EB" />
-  </g>
+---
 
-  <!-- Title & Subtitle -->
-  <text x="160" y="92" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="38" fill="#FFFFFF" letter-spacing="-1">Mahigo Gamulars</text>
-  <text x="160" y="128" font-family="system-ui, -apple-system, sans-serif" font-weight="600" font-size="16" fill="#93C5FD">Kids Game Creation Suite · Scratch Blocks &amp; .GLORY Engine</text>
+<img width="1344" height="756" alt="Gemini_Generated_Image_x314sox314sox314 (1)" src="https://github.com/user-attachments/assets/28d55bdc-06c1-48c8-b520-6a4c2bd10491" />
 
-  <!-- Feature Badges -->
-  <g transform="translate(160, 150)">
-    <rect x="0" y="0" width="120" height="28" rx="8" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.2" />
-    <text x="60" y="18" font-family="system-ui" font-weight="700" font-size="11" fill="#FFFFFF" text-anchor="middle">Blockly Scratch</text>
 
-    <rect x="132" y="0" width="115" height="28" rx="8" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.2" />
-    <text x="189" y="18" font-family="system-ui" font-weight="700" font-size="11" fill="#FFFFFF" text-anchor="middle">Workflow Editor</text>
+## 🖼️ Feature Illustrations
 
-    <rect x="264" y="0" width="125" height="28" rx="8" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.2" />
-    <text x="326" y="18" font-family="system-ui" font-weight="700" font-size="11" fill="#FFFFFF" text-anchor="middle">Mobile Joystick</text>
-  </g>
-</svg>
+### 1. Visual Block & Workflow Programming
+- **Living Code Blocks & Workflow Node Engine**: Snap blocks together or wire node workflows with real-time execution.
+  - Block example: `when [Green Flag] clicked` -> `move (10) steps & point in direction`
+  - Node example: **Node: Event Trigger** (`Input: Green Flag Signal` -> `Output: 60 FPS Render Tick`)
+<img width="1344" height="756" alt="Gemini_Generated_Image_x314sox314sox314 (2)" src="https://github.com/user-attachments/assets/f13df9d6-8083-4c98-8340-fac6cacf7195" />
+![Uploading Gemini_Generated_Image_4vvsxo4vvsxo4vvs.jpeg…]()
+
+### 2. Mobile & Tablet Touch Joystick Controller
+- **Responsive Mobile & Tablet Touch Support**: Analog circular joystick, WASD keys, numbers (`1`, `2`, `3`), and spacebar for mobile play.
+  - **Analog Joystick (Zero Drift)**: Smooth circular virtual thumbstick for mobile and tablet touchscreens.
+  - **Quick Actions & Keypad Drawer**: Number keys (`1`, `2`, `3`) and `SPACE` keycap controls.
+  - **PC Auto-Detect**: Automatic switching to keyboard and mouse on desktop.
+
+---
+
+## ✨ Key Features
+
+- **Blockly Scratch & Workflows**: Snap together rich programming blocks or switch to Rete.js / LiteGraph.js node workflows.
+- **Mobile Touch Controls**: Buttery-smooth analog circular joystick with auto-detection for mobile and tablets, featuring zero stick drift and a collapsible keypad drawer.
+- **.GLORY Project Archives**: Robust compressed project files supporting sounds, vector costumes, sprites, and custom settings.
+- **Cloud & Account Integration**: Save your games locally with IndexedDB or sync to your account.
+- **Built-in Templates**: Over 500 starter templates and games ready to play and remix instantly.
+
+---
+
+## 📞 Contact & Community
+
+- **Fluxer (Alternative Discord)**: [https://fluxer.gg/yjqeSH0f](https://fluxer.gg/yjqeSH0f)
+- **Lemmy Community**: [https://lemmy.world/c/MahigoGamulars](https://lemmy.world/c/MahigoGamulars)
+- **Support Email**: [fossguru7@gmail.com](mailto:fossguru7@gmail.com)
+
+---
+
+*Made with ❤️ for Creators and Gamers*
